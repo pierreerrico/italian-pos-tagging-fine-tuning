@@ -36,9 +36,9 @@
         \begin{tabular}{@{}lr@{}}
             \textbf{Studenti} & \textbf{Matricola}\\[0.2cm]
             Pierre Errico & 0001235580\\
-            Simone Samoggia & 1243093\\
-            Alice Benatti & 1241469\\
-            Tommaso Quintavalli & 1235488
+            Simone Samoggia & 0001243093\\
+            Alice Benatti & 0001241469\\
+            Tommaso Quintavalli & 0001235488
         \end{tabular}\par}
     \end{center}
     \vfill
@@ -350,13 +350,13 @@ GePpeTto è stato preaddestrato sull'italiano con l'obiettivo di predire il toke
 \end{samepage}
 
 \section{Obiettivi del progetto}
-L'obiettivo principale del lavoro è confrontare tre modelli preaddestrati sul medesimo compito di classificazione UPOS, utilizzando lo stesso corpus e un protocollo sperimentale comune. L'analisi considera le prestazioni predittive, la natura degli errori commessi e il costo computazionale delle fasi di adattamento e inferenza.
+L'obiettivo principale è confrontare BERT, ELECTRA e GePpeTto nel PoS tagging italiano con lo stesso corpus e protocollo sperimentale, valutandone prestazioni, errori e costo computazionale di addestramento e inferenza.
 
-Un secondo obiettivo consiste nell'analizzare il contributo delle maiuscole e della supervisione morfologica FEATS mediante due distinti studi di ablation.
-
-Il primo valuta l'incidenza delle maiuscole sulla classificazione UPOS, confrontando, per ciascun modello, una configurazione addestrata sul testo originale e una sul testo convertito interamente in minuscolo, applicando la stessa trasformazione ai dati di validazione e di test.
+Il primo studio di ablation valuta l'incidenza delle maiuscole sulla classificazione UPOS, confrontando, per ciascun modello, una configurazione addestrata sul testo originale e una sul testo convertito interamente in minuscolo, applicando la stessa trasformazione ai dati di validazione e di test.
 
 Il secondo studio analizza, limitatamente al testo originale, l'effetto della predizione congiunta delle categorie UPOS e degli attributi morfologici FEATS, valutando le prestazioni nella predizione di entrambi e le eventuali variazioni nella classificazione UPOS introdotte dalla supervisione morfologica.
+
+UDPipe 2, un sistema preaddestrato di annotazione linguistica, costituisce il principale riferimento esterno sullo stesso test; gli altri risultati della letteratura contestualizzano ulteriormente il confronto.
 
 \chapter{Metodologia}
 \label{chap:methodology}
@@ -597,164 +597,208 @@ La Figura~\ref{fig:training-dynamics} riporta l'andamento delle loss e della met
 \label{sec:final-evaluation}
 
 \subsection{Inferenza sul test}
-Il modello selezionato viene valutato una sola volta sul test per ciascuna esecuzione; questo insieme rimane escluso dalla scelta degli iperparametri e dell'epoca migliore, mentre le sue annotazioni sono utilizzate come riferimento per le metriche.
+Per ciascuna combinazione di modello e configurazione si valutano separatamente sul test i tre modelli ottenuti con i diversi seed, eseguendo una sola inferenza per ogni modello selezionato. Il test rimane escluso dalla scelta degli iperparametri e dell'epoca migliore, mentre le sue annotazioni sono utilizzate come riferimento per le metriche.
 
 Per ogni parola si sceglie la categoria UPOS con il punteggio massimo. Nella configurazione congiunta, ogni testa FEATS sceglie analogamente il proprio valore e le predizioni \texttt{<NONE>} vengono escluse dal dizionario morfologico ricostruito.
+
+\subsection{Riferimento esterno UDPipe 2}
+\label{sec:method-udpipe}
+Il confronto esterno usa il modello \modelid{italian-isdt-ud-2.15-241121}, distribuito con UDPipe 2 per Italian-ISDT 2.15~\cite{udpipe}. L'input contiene le stesse parole e gli stessi confini di frase gold del progetto, conservando soltanto identificativi e forme delle parole e rimuovendo le annotazioni grammaticali.
+
+Le predizioni disponibili per questo modello vengono riutilizzate dopo aver verificato la corrispondenza di frasi, parole e annotazioni gold con i dati del progetto. Le metriche UPOS e FEATS vengono quindi ricalcolate con le convenzioni della Sezione~\ref{sec:metrics}, così da confrontare le etichette a parità di segmentazione.
 
 \subsection{Analisi degli errori e del costo}
 Si esaminano le confusioni UPOS, accompagnandole con supporti ed esempi contestuali, in particolare per le coppie \texttt{NOUN}/\texttt{PROPN}, \texttt{AUX}/\texttt{VERB} e \texttt{ADJ}/\texttt{VERB}; per FEATS si considerano invece gli errori per attributo e per coppia attributo-valore, distinguendo le caratteristiche frequenti da quelle rare.
 
 Il tempo di training comprende gli aggiornamenti dei pesi, le valutazioni sul development e i salvataggi periodici, mentre esclude preparazione dei dati, caricamento iniziale e salvataggio finale del modello selezionato. Il tempo di inferenza è misurato sui dati già tokenizzati, escludendo il caricamento del modello.
 
+\section{Riproducibilità}
+\label{sec:method-reproducibility}
+Il notebook che raccoglie preparazione dei dati, addestramento e valutazione, insieme agli script per le analisi e i grafici, è disponibile nella \href{https://github.com/pierreerrico/italian-pos-tagging-fine-tuning}{repository del progetto}~\cite{repo}.
+
+Per ogni prova si conservano localmente il modello selezionato, la cronologia di addestramento, le predizioni e le metriche; questi materiali permettono di ricalcolare confronti e analisi degli errori senza ripetere l'addestramento o l'inferenza. Le predizioni UDPipe 2 sono conservate con l'identificativo del modello e le informazioni che documentano la corrispondenza con il test del progetto.
+
+Le versioni del corpus e dei pesi preaddestrati sono identificate dalle rispettive revisioni; si registrano inoltre seed, iperparametri, versioni software e inventari delle etichette. Gli hash dei dati, i.e. impronte digitali calcolate dal loro contenuto, consentono di verificare che le esecuzioni utilizzino gli stessi dati.
+
 \chapter{Risultati}
 \label{chap:results}
-I risultati comprendono tutte le ventisette esecuzioni: diciotto per il confronto UPOS con testo originale e minuscolo e nove per UPOS + FEATS sul solo testo originale. Il test contiene le stesse 10\,417 parole gold per tutti i sistemi. Le tabelle riportano media e deviazione standard campionaria sui seed 42, 123 e 456; i grafici affiancano il confronto tra modelli alle variazioni appaiate dei due studi.
+Il confronto comprende le ventisette esecuzioni di fine-tuning e il riferimento esterno UDPipe 2, valutati sulle stesse 10\,417 parole del test. Si confrontano prima i tre modelli e le due ablation, quindi UDPipe 2 e gli altri risultati della letteratura; l'analisi degli errori approfondisce infine le differenze osservate. Per i modelli del progetto si riportano media e deviazione standard campionaria sui tre seed, mentre UDPipe 2 corrisponde a un'unica serie di predizioni.
 
-\section{Confronto UPOS tra i modelli}
+\section{Confronto tra i modelli}
 \label{sec:upos-results}
-Sul testo originale ELECTRA raggiunge l'accuracy media del 98,90\%, seguita da BERT con il 98,86\% e GePpeTto con il 97,57\%. La macro-F1 sulle classi presenti favorisce invece BERT, con il 96,28\%, rispetto al 96,04\% di ELECTRA e al 93,67\% di GePpeTto. La Figura~\ref{fig:upos-comparison} mostra questo confronto; la Tabella~\ref{tab:upos-results} riporta anche le configurazioni in minuscolo.
+Sul solo UPOS con testo originale, ELECTRA raggiunge l'accuracy media più alta, pari al 98,90\%, seguita da BERT con il 98,86\% e GePpeTto con il 97,57\%. La macro-F1 sulle classi presenti favorisce BERT, con il 96,28\%, rispetto al 96,04\% di ELECTRA e al 93,67\% di GePpeTto, come mostra la Figura~\ref{fig:upos-comparison}.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/upos_comparison.pdf}
-\caption{Accuracy e macro-F1 UPOS sulle classi presenti con testo originale. I valori riassumono tre seed per modello, con media e deviazione standard campionaria. Le metriche sono percentuali e gli assi verticali sono troncati per evidenziare gli scarti.}
+\caption{Confronto UPOS sul testo originale: accuracy e macro-F1 sulle quindici classi presenti nel test. Le colonne indicano la media e le barre di errore la deviazione standard campionaria sui tre seed; gli assi verticali sono troncati.}
 \label{fig:upos-comparison}
 \end{figure}
-\FloatBarrier
 
-\begin{table}[!htbp]
-\centering\small
-\begin{tabular}{llccc}
-\toprule
-Modello & Input & Accuracy & Macro-F1 totale & Macro-F1 presenti\\
-\midrule
-BERT XXL & Originale & $98{,}86\pm0{,}10$ & $84{,}95\pm0{,}43$ & $96{,}28\pm0{,}49$\\
-BERT XXL & Minuscolo & $98{,}43\pm0{,}10$ & $83{,}47\pm1{,}61$ & $94{,}60\pm1{,}83$\\
-ELECTRA XXL & Originale & $98{,}90\pm0{,}10$ & $84{,}74\pm0{,}03$ & $96{,}04\pm0{,}03$\\
-ELECTRA XXL & Minuscolo & $98{,}67\pm0{,}03$ & $83{,}73\pm0{,}55$ & $94{,}89\pm0{,}63$\\
-GePpeTto & Originale & $97{,}57\pm0{,}17$ & $82{,}65\pm0{,}66$ & $93{,}67\pm0{,}74$\\
-GePpeTto & Minuscolo & $97{,}04\pm0{,}44$ & $81{,}04\pm1{,}92$ & $91{,}85\pm2{,}17$\\
-\bottomrule
-\end{tabular}
-\caption{Test UPOS: media $\pm$ deviazione standard campionaria su tre seed, in percentuale. La macro-F1 totale usa diciassette categorie, quella sulle classi presenti quindici.}
-\label{tab:upos-results}
-\end{table}
-
-Il test non contiene occorrenze gold di \texttt{INTJ} e \texttt{PART}. Con le convenzioni adottate i loro F1 sono nulli e la macro-F1 totale è pari a $15/17$ della macro-F1 sulle classi presenti, anche per le deviazioni standard. I valori delle due colonne descrivono quindi gli stessi punteggi per classe su scale diverse; il massimo teorico della media totale è circa l'88,24\%.
-
-Sul testo originale ELECTRA supera BERT di circa 0,035 punti percentuali di accuracy media, mentre BERT ha una macro-F1 totale maggiore di circa 0,210 punti. GePpeTto ottiene medie inferiori a quelle dei due encoder nelle metriche riportate. Queste osservazioni riguardano i sistemi su questo test: non individuano un vincitore assoluto e non costituiscono una dimostrazione di significatività statistica. Le differenze di contesto, tokenizzazione e preaddestramento rimangono congiuntamente presenti nel confronto.
-
-\subsection{Ablation delle maiuscole}
-Le medie sul testo minuscolo diminuiscono per tutti i modelli e tutte le metriche della Tabella~\ref{tab:upos-results}. Per l'accuracy, le variazioni minuscolo meno originale sono circa $-0{,}435$, $-0{,}234$ e $-0{,}531$ punti percentuali rispettivamente per BERT, ELECTRA e GePpeTto. La Figura~\ref{fig:upos-casing-ablation} riassume gli scarti appaiati con media e deviazione standard: l'andamento non è uniforme, come mostra GePpeTto con seed 42, la cui macro-F1 totale aumenta di circa 0,536 punti nonostante la variazione media negativa.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\textwidth]{figures/upos_casing_ablation.pdf}
-\caption{Ablation delle maiuscole sul solo UPOS. Gli scarti sono calcolati come minuscolo meno originale, in punti percentuali, appaiando modello e seed. Si riportano media e deviazione standard campionaria delle tre differenze per ciascun modello.}
-\label{fig:upos-casing-ablation}
-\end{figure}
-\FloatBarrier
-
-La selezione sul development può privilegiare un'epoca iniziale: per GePpeTto minuscolo con seed 456 viene scelto il checkpoint della prima epoca, pur avendo completato e valutato tutte le dieci epoche previste.
-
-\section{Predizione delle caratteristiche FEATS}
-\label{sec:feats-results}
-ELECTRA raggiunge l'accuracy esatta FEATS del $98{,}56\pm0{,}04\%$ e la macro-F1 sulle coppie presenti dell'$89{,}93\pm0{,}09\%$. La Figura~\ref{fig:feats-comparison} affianca queste misure all'accuracy congiunta, che richiede UPOS e l'intero insieme morfologico entrambi corretti. La Tabella~\ref{tab:feats-results} completa il confronto con la macro-F1 totale.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\textwidth]{figures/feats_comparison.pdf}
-\caption{Risultati UPOS + FEATS sul testo originale: accuracy esatta FEATS, macro-F1 sulle coppie presenti e accuracy congiunta UPOS/FEATS. I valori sono percentuali, riassunti con media e deviazione standard campionaria sui tre seed. Gli assi verticali sono troncati.}
-\label{fig:feats-comparison}
-\end{figure}
-\FloatBarrier
+La Tabella~\ref{tab:upos-results} raccoglie i risultati UPOS delle tre configurazioni per ciascun modello, così da leggere nello stesso quadro anche le due ablation. La macro-F1 riportata considera le classi presenti nel test, secondo la convenzione definita nella Sottosezione~\ref{subsec:upos-f1}.
 
 \begin{table}[!htbp]
 \centering\small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccc}
+\begin{tabular}{llcc}
 \toprule
-Modello & \shortstack{Accuracy\\FEATS} & \shortstack{Macro-F1\\presenti} & \shortstack{Macro-F1\\totale} & \shortstack{Accuracy\\congiunta}\\
+Modello & Configurazione & Accuracy & Macro-F1 presenti\\
 \midrule
-BERT XXL & $97{,}98\pm0{,}80$ & $85{,}65\pm7{,}42$ & $79{,}38\pm6{,}88$ & $97{,}48\pm0{,}89$\\
-ELECTRA XXL & $98{,}56\pm0{,}04$ & $89{,}93\pm0{,}09$ & $83{,}35\pm0{,}09$ & $98{,}09\pm0{,}03$\\
-GePpeTto & $97{,}64\pm0{,}12$ & $88{,}16\pm0{,}91$ & $81{,}71\pm0{,}85$ & $96{,}43\pm0{,}16$\\
+BERT XXL & UPOS originale & $98{,}86\pm0{,}10$ & $96{,}28\pm0{,}49$\\
+ & UPOS minuscolo & $98{,}43\pm0{,}10$ & $94{,}60\pm1{,}83$\\
+ & UPOS + FEATS & $98{,}77\pm0{,}16$ & $96{,}07\pm1{,}11$\\
+\addlinespace[3pt]
+ELECTRA XXL & UPOS originale & $98{,}90\pm0{,}10$ & $96{,}04\pm0{,}03$\\
+ & UPOS minuscolo & $98{,}67\pm0{,}03$ & $94{,}89\pm0{,}63$\\
+ & UPOS + FEATS & $98{,}87\pm0{,}05$ & $96{,}14\pm0{,}38$\\
+\addlinespace[3pt]
+GePpeTto & UPOS originale & $97{,}57\pm0{,}17$ & $93{,}67\pm0{,}74$\\
+ & UPOS minuscolo & $97{,}04\pm0{,}44$ & $91{,}85\pm2{,}17$\\
+ & UPOS + FEATS & $97{,}67\pm0{,}07$ & $94{,}05\pm0{,}47$\\
 \bottomrule
 \end{tabular}
-\caption{Metriche morfologiche sul test, espresse come media $\pm$ deviazione standard campionaria su tre seed, in percentuale. La macro-F1 totale comprende 41 coppie attributo-valore, quella sulle classi presenti 38; entrambe escludono \texttt{<NONE>}.}
+\caption{Risultati UPOS nelle tre configurazioni: media $\pm$ deviazione standard campionaria sui tre seed, in percentuale. UPOS + FEATS utilizza il testo originale.}
+\label{tab:upos-results}
+\end{table}
+
+Lo scarto di accuracy tra ELECTRA e BERT è di circa 0,035 punti percentuali, mentre il vantaggio di BERT sulla macro-F1 è di circa 0,238 punti: le due metriche descrivono quindi preferenze diverse anche quando la correttezza complessiva è molto simile. Il distacco di GePpeTto dai due encoder è invece più ampio su entrambe le misure; questi risultati descrivono i sistemi ottenuti con il protocollo adottato, senza isolare il contributo della sola architettura.
+\FloatBarrier
+
+\subsection{Ablation delle maiuscole}
+La conversione in minuscolo riduce le medie di tutti e tre i modelli. Le perdite di accuracy sono circa 0,435 punti per BERT, 0,234 per ELECTRA e 0,531 per GePpeTto; sulla macro-F1 delle classi presenti diventano rispettivamente 1,682, 1,152 e 1,827 punti. La Figura~\ref{fig:upos-casing-ablation} affianca i punteggi nelle due condizioni, rendendo visibili sia il livello delle prestazioni sia la variabilità fra esecuzioni.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/upos_casing_ablation.pdf}
+\caption{Ablation delle maiuscole: confronto fra testo originale e minuscolo sul solo UPOS. Le barre rappresentano punteggi assoluti, con media e deviazione standard campionaria sui tre seed; gli assi verticali sono troncati.}
+\label{fig:upos-casing-ablation}
+\end{figure}
+
+GePpeTto presenta la dispersione maggiore nella condizione in minuscolo, con macro-F1 pari a $91{,}85\pm2{,}17\%$, rispetto al $93{,}67\pm0{,}74\%$ sul testo originale. La rimozione delle maiuscole produce quindi un peggioramento medio, accompagnato da una sensibilità alle diverse esecuzioni che varia tra modelli.
+\FloatBarrier
+
+\subsection{Ablation FEATS sul compito UPOS}
+\label{sec:feats-upos-ablation}
+L'aggiunta della supervisione morfologica produce variazioni UPOS contenute e di segno diverso. L'accuracy media diminuisce di circa 0,096 punti per BERT e 0,029 per ELECTRA, mentre aumenta di 0,099 per GePpeTto; la Figura~\ref{fig:upos-feats-ablation} confronta direttamente le prestazioni delle configurazioni UPOS e UPOS + FEATS sul testo originale.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/upos_feats_ablation.pdf}
+\caption{Ablation della supervisione FEATS sul compito UPOS: punteggi delle configurazioni UPOS e UPOS + FEATS sul testo originale, riassunti con media e deviazione standard campionaria sui tre seed. Gli assi verticali sono troncati.}
+\label{fig:upos-feats-ablation}
+\end{figure}
+
+La macro-F1 diminuisce per BERT e aumenta per ELECTRA e GePpeTto, ma in tutti e tre i casi la deviazione standard degli scarti appaiati supera lo scarto medio in valore assoluto: l'effetto della supervisione morfologica su UPOS varia quindi tra modelli e seed.
+\FloatBarrier
+
+\section{Confronto con la letteratura}
+\label{sec:reference-results}
+
+\subsection{UDPipe 2 sul medesimo test}
+\label{sec:results-udpipe}
+UDPipe 2 costituisce il riferimento principale perché riceve le stesse parole e gli stessi confini di frase del progetto e viene valutato con le medesime convenzioni, secondo la Sottosezione~\ref{sec:method-udpipe}. Sul test raggiunge il 98,75\% di accuracy UPOS e il 94,48\% di macro-F1 sulle classi presenti; la Figura~\ref{fig:upos-reference-comparison} lo affianca alle tre baseline sul testo originale.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/upos_reference_comparison.pdf}
+\caption{Confronto UPOS sullo stesso test e con segmentazione gold. UDPipe 2 corrisponde a un'unica esecuzione; per BERT, ELECTRA e GePpeTto si riportano media e deviazione standard campionaria sui tre seed delle baseline UPOS originali. Gli assi verticali sono troncati.}
+\label{fig:upos-reference-comparison}
+\end{figure}
+
+BERT ed ELECTRA superano il riferimento di circa 0,11 e 0,15 punti di accuracy, mentre GePpeTto resta inferiore di circa 1,18 punti. Gli scarti della macro-F1 sono più marcati: circa $+1{,}80$ punti per BERT, $+1{,}56$ per ELECTRA e $-0{,}81$ per GePpeTto.
+
+La categoria \texttt{X}, presente soltanto tredici volte, spiega gran parte del vantaggio macro dei due encoder: UDPipe ottiene F1 pari al 37,50\%, contro il 61,83\% medio di BERT e il 58,78\% di ELECTRA. Con quindici classi nella media, questa sola categoria contribuisce rispettivamente per circa 1,62 e 1,42 punti agli scarti complessivi. Il vantaggio sulla macro-F1 non indica quindi un miglioramento uniforme su tutte le categorie.
+\FloatBarrier
+
+Per la morfologia, la Figura~\ref{fig:feats-reference-comparison} confronta l'accuracy esatta FEATS e la macro-F1 sulle coppie presenti, mentre la Tabella~\ref{tab:feats-results} aggiunge la correttezza congiunta di UPOS e FEATS. Le metriche del riferimento sono ricalcolate dalle predizioni con le stesse convenzioni del progetto.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/feats_reference_comparison.pdf}
+\caption{Confronto morfologico fra UDPipe 2 e i tre modelli UPOS + FEATS sul testo originale: accuracy esatta e macro-F1 sulle coppie presenti. Per i modelli del progetto si riportano media e deviazione standard campionaria sui tre seed; UDPipe ha un solo risultato. Gli assi verticali sono troncati.}
+\label{fig:feats-reference-comparison}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Modello & \shortstack{Accuracy\\FEATS} & \shortstack{Macro-F1\\presenti} & \shortstack{Accuracy\\congiunta}\\
+\midrule
+UDPipe 2 & $98{,}29$ & $90{,}04$ & $97{,}94$\\
+BERT XXL & $97{,}98\pm0{,}80$ & $85{,}65\pm7{,}42$ & $97{,}48\pm0{,}89$\\
+ELECTRA XXL & $98{,}56\pm0{,}04$ & $89{,}93\pm0{,}09$ & $98{,}09\pm0{,}03$\\
+GePpeTto & $97{,}64\pm0{,}12$ & $88{,}16\pm0{,}91$ & $96{,}43\pm0{,}16$\\
+\bottomrule
+\end{tabular}
+\caption{Metriche morfologiche sul medesimo test, in percentuale. Per i tre modelli del progetto si riportano media $\pm$ deviazione standard campionaria; la macro-F1 considera le 38 coppie presenti ed esclude \texttt{<NONE>}.}
 \label{tab:feats-results}
 \end{table}
 
-La lettura del confronto cambia con la metrica. BERT ha un'accuracy esatta media leggermente maggiore di GePpeTto, ma una macro-F1 media minore e più variabile. La macro-F1 di BERT sulle coppie presenti è pari al 77,08\% con seed 42, al 90,12\% con seed 123 e all'89,75\% con seed 456. Il risultato medio dell'$85{,}65\pm7{,}42\%$ riflette questa dispersione; non indica una difficoltà uniforme nelle tre esecuzioni.
+ELECTRA supera UDPipe nell'accuracy esatta FEATS e in quella congiunta, rispettivamente di circa 0,27 e 0,15 punti, mentre la macro-F1 delle coppie presenti è lievemente minore, con 89,93\% contro 90,04\%. Anche per la morfologia, quindi, il risultato dipende dalla metrica considerata.
 
-Il checkpoint BERT con seed 42 viene selezionato all'epoca 2, mentre gli altri due alle epoche 5 e 4. Il criterio comune dipende dalla macro-F1 UPOS sul development e non ottimizza direttamente il punteggio FEATS: le misure morfologiche descrivono quindi il modello scelto per il compito principale. Tutte le esecuzioni hanno comunque completato le dieci epoche previste.
-
-Il compromesso è visibile anche sul development del seed 42: la macro-F1 FEATS totale è del 73,61\% all'epoca selezionata e raggiunge il massimo dell'87,68\% all'epoca 9, che non viene scelta dal criterio UPOS. Questo confronto riguarda il development e non dimostra quale sarebbe stata la prestazione sul test di un checkpoint diverso. I risultati riportati mantengono il criterio fissato per tutte le esecuzioni.
-
-L'accuracy sulle singole decisioni parola-attributo raggiunge il $99{,}81\pm0{,}06\%$ per BERT, il $99{,}86\pm0{,}01\%$ per ELECTRA e il $99{,}74\pm0{,}01\%$ per GePpeTto. Questa misura comprende molte assenze corrette, rappresentate da \texttt{<NONE>}; anche l'accuracy esatta include le 4\,055 parole con insieme gold vuoto. La macro-F1 delle coppie presenti, che esclude tali assenze dalla media, rende più visibili le difficoltà sulle caratteristiche effettivamente annotate.
-
-\section{Effetto della supervisione FEATS su UPOS}
-\label{sec:feats-upos-ablation}
-La Tabella~\ref{tab:joint-upos-results} riporta UPOS nei nove training congiunti sul testo originale. Il confronto con le baseline originali della Tabella~\ref{tab:upos-results} mantiene comuni modello preaddestrato, inizializzazione UPOS, dati, seed, budget e criterio di selezione. Cambiano l'aggiunta delle teste morfologiche e la loss dell'Equazione~\ref{eq:joint-feats-loss}.
-
-\begin{table}[H]
-\centering\small
-\begin{tabular}{lccc}
-\toprule
-Modello & Accuracy & Macro-F1 totale & Macro-F1 presenti\\
-\midrule
-BERT XXL & $98{,}77\pm0{,}16$ & $84{,}77\pm0{,}98$ & $96{,}07\pm1{,}11$\\
-ELECTRA XXL & $98{,}87\pm0{,}05$ & $84{,}83\pm0{,}34$ & $96{,}14\pm0{,}38$\\
-GePpeTto & $97{,}67\pm0{,}07$ & $82{,}98\pm0{,}41$ & $94{,}05\pm0{,}47$\\
-\bottomrule
-\end{tabular}
-\caption{UPOS nei training UPOS + FEATS sul testo originale: media $\pm$ deviazione standard campionaria sui tre seed, in percentuale. Inventari e convenzioni sono gli stessi del confronto sul solo UPOS.}
-\label{tab:joint-upos-results}
-\end{table}
-
-Gli scarti appaiati sono riassunti nella Figura~\ref{fig:upos-feats-ablation} e nella Tabella~\ref{tab:feats-upos-deltas}. L'accuracy media diminuisce di circa 0,096 punti per BERT e 0,029 per ELECTRA, mentre aumenta di 0,099 per GePpeTto. La macro-F1 sulle classi presenti diminuisce per BERT e cresce in media per gli altri due modelli. L'estensione non produce quindi un miglioramento uniforme del compito principale.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{figures/upos_feats_ablation.pdf}
-\caption{Ablation della supervisione morfologica su UPOS, limitata al testo originale. Gli scarti sono UPOS + FEATS meno UPOS, in punti percentuali, appaiando modello e seed. Si riportano media e deviazione standard campionaria delle tre differenze.}
-\label{fig:upos-feats-ablation}
-\end{figure}
+BERT presenta la variabilità maggiore: la sua macro-F1 FEATS va dal 77,08\% al 90,12\% nei tre seed. Nel seed 42 il modello viene selezionato all'epoca 2 in base a UPOS, mentre la migliore macro-F1 morfologica sul development si osserva più avanti; la valutazione FEATS descrive perciò il modello scelto per il compito principale, come previsto dal criterio comune.
 \FloatBarrier
 
-\begin{table}[H]
-\centering\small
-\begin{tabular}{lcc}
+\subsection{Altri risultati della letteratura}
+\label{sec:results-literature-comparison}
+Al confronto sul medesimo test si affiancano i risultati pubblicati per altri encoder Transformer italiani e modelli linguistici generativi valutati su Italian-ISDT. Questi ultimi hanno da sette a nove miliardi di parametri; Gemma-2-9B, ad esempio, ne conta circa nove miliardi. La Tabella~\ref{tab:literature} riporta i punteggi pubblicati e le condizioni di valutazione disponibili, distinguendo gli articoli dai risultati dei repository degli autori.
+
+Nei lavori sui modelli generativi, la F1 UPOS aggrega le decisioni sulle parole, anziché mediare gli F1 delle singole categorie come nella macro-F1. Quando copertura e allineamento delle parole coincidono con il gold, questa misura coincide con l'accuracy; il confronto riguarda quindi le nostre accuracy UPOS, considerando le convenzioni di valutazione dichiarate~\cite{matsuda2025,matsuda2026}.
+
+\begin{table}[!htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.7cm}r>{\raggedright\arraybackslash}X}
 \toprule
-Modello & $\Delta$ accuracy & $\Delta$ macro-F1 presenti\\
+Sistema e fonte & UPOS (\%) & Metrica e condizioni dichiarate\\
 \midrule
-BERT XXL & $-0{,}096\pm0{,}092$ & $-0{,}209\pm0{,}692$\\
-ELECTRA XXL & $-0{,}029\pm0{,}088$ & $+0{,}097\pm0{,}379$\\
-GePpeTto & $+0{,}099\pm0{,}106$ & $+0{,}372\pm0{,}950$\\
+UmBERTo (Tamburini)~\cite{tamburini2020} & $98{,}78\pm0{,}08$ & Accuracy; UD-ISDT 2.5; almeno 5 esecuzioni.\\
+BERT italiano \textit{cased}~\cite{schweter2020} & $98{,}84\pm0{,}06$ & Accuracy; ISDT, revisione \texttt{f20fa2b}; 5 esecuzioni.\\
+BERT italiano XXL \textit{cased}~\cite{schweter2020} & $98{,}90\pm0{,}03$ & Accuracy; stessi dati di BERT italiano; 5 esecuzioni.\\
+ELECTRA italiano XXL \textit{cased}~\cite{schweter2020} & $98{,}88\pm0{,}04$ & Accuracy; stessi dati di BERT italiano; 5 esecuzioni.\\
+UmBERTo Commoncrawl \textit{cased}~\cite{umberto2020} & $98{,}977$ & Accuracy; Italian-ISDT; release, split e numero di esecuzioni non specificati.\\
+Gemma-2-9B multilingue~\cite{matsuda2025} & $98{,}8$ & F1 UPOS; UD 2.15; parole gold, output generati.\\
+Quattro modelli generativi adattati~\cite{matsuda2026} & $98{,}3$--$98{,}8$ & F1 UPOS; UD 2.15; parole gold, generazione in due passi.\\
+\midrule
+\multicolumn{3}{l}{\textit{Questo lavoro: solo UPOS; UD 2.15; testo originale; 3 seed}}\\
+BERT XXL & $98{,}86\pm0{,}10$ & Accuracy.\\
+ELECTRA XXL & $98{,}90\pm0{,}10$ & Accuracy.\\
+GePpeTto & $97{,}57\pm0{,}17$ & Accuracy.\\
 \bottomrule
-\end{tabular}
-\caption{Variazioni UPOS appaiate tra supervisione congiunta e solo UPOS sul testo originale, in punti percentuali: media $\pm$ deviazione standard campionaria su tre seed.}
-\label{tab:feats-upos-deltas}
+\end{tabularx}
+\caption{Risultati UPOS del progetto e riferimenti di letteratura su Italian-ISDT. Per le fonti esterne si mantengono i valori e le misure di dispersione dichiarati; per il progetto si riportano media e deviazione standard campionaria sui tre seed.}
+\label{tab:literature}
 \end{table}
 
-La dispersione degli scarti della macro-F1 è maggiore delle rispettive medie. Per esempio, GePpeTto migliora la macro-F1 sulle classi presenti con seed 42 e 123 ma la riduce con seed 456; BERT la aumenta soltanto con seed 123. I risultati descrivono l'effetto nelle esecuzioni svolte, senza dimostrare un beneficio generale della supervisione morfologica.
+Le accuracy di BERT ed ELECTRA sul testo originale sono numericamente vicine a quelle degli encoder italiani riportati, mentre GePpeTto ottiene un valore inferiore in questa configurazione. Le differenze nei dati e nei protocolli indicati nella tabella rendono questo posizionamento descrittivo, senza consentire di attribuire agli scarti un significato di superiorità tra sistemi.
+
+\begin{samepage}
+I risultati generativi riguardano inoltre un diverso impiego dei modelli: i lavori citati producono tag e relazioni sintattiche come testo, mentre GePpeTto usa le rappresentazioni del decoder e teste lineari. L'intervallo di valori del lavoro del 2026 descrive quattro modelli distinti, Gemma, Llama, Qwen e OLMo, e non la variabilità tra seed dello stesso sistema; dimensioni, supervisione e procedure di adattamento differiscono dal protocollo comune del progetto~\cite{matsuda2025,matsuda2026}.\par
+\end{samepage}
+
+Per contestualizzare l'estensione FEATS, Tamburini~\cite{tamburini2016} mostra un diverso uso dell'informazione morfologica, valutato nelle campagne EVALITA per l'italiano: le rappresentazioni delle parole sono arricchite con le analisi di AnIta, un analizzatore morfologico esterno. Nel progetto le caratteristiche FEATS sono invece apprese come obiettivo supervisionato aggiuntivo, senza fornire al modello analisi morfologiche esterne.
+\FloatBarrier
 
 \section{Analisi degli errori}
 \label{sec:results-errors}
-La Figura~\ref{fig:feats-attribute-f1} riassume l'F1 delle coppie presenti per attributo, accompagnato dal supporto. Questa aggregazione esclude \texttt{<NONE>} e permette di confrontare le caratteristiche effettivamente annotate, mantenendo visibile la dispersione tra seed.
+Le confusioni UPOS vengono esaminate nei modelli congiunti sul testo originale, così da mantenere la stessa configurazione degli esempi contestuali. La Figura~\ref{fig:upos-error-confusions} usa le sei categorie più coinvolte negli errori complessivi dei tre modelli, con gli stessi assi e la stessa scala cromatica: ogni cella somma le assegnazioni errate dei tre seed, con categoria gold sulla riga e categoria predetta sulla colonna.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/feats_attribute_f1.pdf}
-\caption{Macro-F1 delle coppie FEATS presenti, raggruppate per attributo: per ciascun seed si mediano gli F1 delle coppie con supporto gold positivo dell'attributo, quindi si riassumono i tre seed con media e deviazione standard campionaria. Il supporto conta le annotazioni dell'attributo nel test. \texttt{Polarity}, senza supporto, è indicato come non disponibile; \texttt{Typo}, presente nel gold ma privo di una testa addestrata, rimane distinto dagli attributi predetti.}
-\label{fig:feats-attribute-f1}
+\includegraphics[width=\textwidth]{figures/upos_error_confusions.pdf}
+\caption{Confusioni UPOS nei run UPOS + FEATS originali: conteggi sommati sui tre seed per le sei categorie comuni selezionate. La diagonale corretta è esclusa e le celle nulle sono lasciate vuote; la scala dei colori è comune ai tre pannelli.}
+\label{fig:upos-error-confusions}
 \end{figure}
 
-Gli errori morfologici in valore assoluto riguardano soprattutto caratteristiche frequenti. Sommando i tre seed, \texttt{Number=Sing} produce 241 errori tra falsi positivi e negativi per BERT, 206 per ELECTRA e 258 per GePpeTto. Con 4\,086 occorrenze gold, l'F1 medio di questa coppia rimane rispettivamente al 99,02\%, 99,16\% e 98,95\%. I conteggi più grandi non identificano quindi necessariamente le caratteristiche con minore F1.
+Gli scambi tra \texttt{NOUN} e \texttt{PROPN} restano frequenti in tutti e tre i sistemi: le assegnazioni da nome comune a nome proprio sono 50 per BERT, 37 per ELECTRA e 52 per GePpeTto. Una differenza più marcata riguarda \texttt{VERB} verso \texttt{AUX}, con 97 errori di GePpeTto contro 17 di BERT e 21 di ELECTRA. Le metriche complessive includono anche gli errori verso le categorie non rappresentate nelle matrici.
 
-Le coppie rare mostrano un comportamento diverso. \texttt{Degree=Abs}, presente tre volte, ha F1 nullo per BERT ed ELECTRA in tutti i seed, mentre GePpeTto raggiunge in media il $27{,}78\pm25{,}46\%$. Per \texttt{Foreign=Yes}, con undici occorrenze, BERT ottiene F1 zero nel seed 42 e circa 77,78\% e 70,59\% negli altri due. Anche \texttt{Degree=Cmp} e \texttt{Mood=Imp} ricevono F1 nullo da BERT con seed 42, contribuendo alla distanza tra le sue esecuzioni sulla macro-F1.
+\subsection{Caratteristiche morfologiche rare}
+Le coppie con poche occorrenze aiutano a interpretare la macro-F1 FEATS. \texttt{Degree=Abs}, presente tre volte, ha F1 nullo per BERT ed ELECTRA in tutti i seed, mentre GePpeTto raggiunge in media il $27{,}78\pm25{,}46\%$; UDPipe riconosce due delle tre occorrenze, con F1 pari al 57,14\%. Poche decisioni producono quindi scarti ampi su questa singola coppia, il cui peso nella macro-F1 è uguale a quello delle caratteristiche frequenti.
 
-\texttt{PronType=Exc} e \texttt{Typo=Yes}, presenti una volta ciascuna, hanno F1 nullo in tutti i nove run. La seconda coppia è assente dal training e non può essere predetta dalle teste disponibili, ma resta nella valutazione. L'assenza di occorrenze gold di un intero attributo, come \texttt{Polarity}, richiede invece di distinguere la mancanza di supporto da un F1 nullo su esempi presenti.
+\texttt{Foreign=Yes}, con undici occorrenze, evidenzia anche la variabilità fra addestramenti: BERT ottiene F1 zero con seed 42 e circa 77,78\% e 70,59\% con gli altri due. L'unica occorrenza di \texttt{Typo=Yes}, assente dal training, rimane invece nei conteggi degli errori di tutti i modelli del progetto, secondo la convenzione di valutazione fissata.
+\FloatBarrier
 
 \subsection{Esempi contestuali}
 \label{sec:contextual-examples}
@@ -785,12 +829,11 @@ A Rochester, infatti, si può \textbf{benissimo} affittare un appartamento ... &
 
 Per \emph{Ministro}, GePpeTto riconosce il gold \texttt{PROPN}, mentre i due encoder assegnano \texttt{NOUN}. Tutti e tre predicono però caratteristiche FEATS assenti dal gold: la correttezza UPOS non implica quella dell'intero insieme morfologico. In \emph{Recentissima}, UPOS, genere e numero sono corretti per tutti i modelli, ma manca \texttt{Degree=Abs}; su \emph{benissimo} la stessa caratteristica viene riconosciuta soltanto da GePpeTto. Separare le due valutazioni permette di localizzare questi errori.
 
-\FloatBarrier
 \section{Costo computazionale}
 \label{sec:computational-cost}
 La Tabella~\ref{tab:training-time} confronta i tempi di training sul testo originale, misurati sulla RTX 4070 SUPER da 12 GB. La misura comprende il ciclo di addestramento, le valutazioni sul development e i salvataggi dei checkpoint, mentre preparazione dei dati e caricamento iniziale del modello precedono l'intervallo misurato.
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering\small
 \begin{tabular}{lcc}
 \toprule
@@ -805,21 +848,19 @@ GePpeTto & $12{,}49\pm0{,}08$ & $13{,}82\pm0{,}07$\\
 \label{tab:training-time}
 \end{table}
 
-Nelle esecuzioni svolte il training congiunto richiede tempi medi maggiori del solo UPOS per tutti i modelli. I valori descrivono questa configurazione hardware e software, comprese valutazioni e salvataggi, e non isolano il costo delle sole teste morfologiche. Il runtime di inferenza registrato dal \texttt{Trainer} esclude caricamento del modello e pretokenizzazione; non viene quindi presentato come tempo complessivo di elaborazione di testo grezzo.
+Il training congiunto richiede tempi medi maggiori per tutti i modelli, nelle condizioni hardware e software adottate. Il runtime di inferenza del \texttt{Trainer} esclude invece caricamento e pretokenizzazione e non viene usato come misura dell'elaborazione complessiva di testo grezzo.
 
-\section{Limiti metodologici}
-Il confronto usa un solo treebank italiano e segmentazione gold. Le conclusioni riguardano quindi quel dominio e quelle convenzioni, senza estendersi automaticamente a testi informali, altri corpora o input da segmentare. La possibile sovrapposizione tra dati pubblici e corpora di preaddestramento non è esclusa dal solo uso di split supervisionati separati.
+\section{Limiti del confronto}
+Il confronto usa un solo treebank e segmentazione gold, perciò le conclusioni riguardano quel dominio e quelle convenzioni. La possibile sovrapposizione fra dati pubblici e corpora di preaddestramento non è esclusa dalla separazione dei dati supervisionati.
 
-I modelli differiscono per numero di parametri, tokenizer, corpora e obiettivi di preaddestramento, pur condividendo gli iperparametri del fine-tuning completo, il pooling e la classificazione UPOS per parola. GePpeTto mantiene l'attenzione causale: gli stati utilizzati per una parola non accedono alle parole successive. BERT ed ELECTRA possono invece utilizzare entrambi i lati del contesto. Il protocollo comune rende confrontabile il compito supervisionato, ma non rende equivalenti queste proprietà e non permette di attribuire uno scarto alla sola architettura o al solo preaddestramento.
+Dimensione, tokenizer e preaddestramento differiscono tra modelli; inoltre, GePpeTto conserva il contesto causale, mentre BERT ed ELECTRA utilizzano entrambi i lati della frase. Gli scarti osservati riguardano dunque i sistemi nel loro insieme.
 
-Infine, tre seed per ciascun modello non esauriscono tutte le fonti di incertezza. Il confronto appaiato rende visibile la variabilità tra esecuzioni; eventuali intervalli basati su ricampionamento delle frasi descriverebbero invece l'incertezza del test per predizioni già ottenute. Le due forme di variabilità devono rimanere distinte.
+UDPipe 2 condivide test, segmentazione e metriche, ma è già addestrato e non costituisce una quarta configurazione del protocollo di fine-tuning. Per gli altri riferimenti valgono inoltre le differenze documentate nella Tabella~\ref{tab:literature}.
 
-Le deviazioni standard riportate nei grafici e nelle tabelle descrivono la dispersione tra training e non sono intervalli di confidenza. Non sono stati eseguiti test di significatività sugli scarti: le medie, i supporti e le singole esecuzioni vengono quindi interpretati insieme.
-
-L'ablation FEATS confronta training indipendenti dallo stesso modello preaddestrato, con dati, budget e selezione UPOS comuni; la modifica riguarda l'aggiunta delle teste e della loss morfologica. Le conclusioni rimangono legate a questo corpus e alle configurazioni considerate. Per FEATS molte decisioni riguardano l'assenza: l'accuracy per attributo viene interpretata insieme all'accuracy esatta e alla macro-F1 delle coppie effettivamente annotate.
+Le deviazioni standard descrivono tre addestramenti e non sono intervalli di confidenza; in assenza di test di significatività, gli scarti vengono interpretati insieme alla variabilità fra seed e al supporto delle categorie.
 
 \chapter{Conclusioni e sviluppi}
-Il progetto definisce un confronto riproducibile tra BERT XXL italiano, ELECTRA XXL italiano e GePpeTto nel PoS tagging. I tre modelli condividono una rappresentazione per parola costruita con mean pooling, una testa a diciassette categorie e una cross-entropy calcolata sulle parole valide. L'adattamento di GePpeTto parte dalla classe ufficiale di token classification e ne conserva i moduli, aggiungendo il pooling comune. Le metriche grammaticali e il protocollo sono condivisi, mentre il backbone di GePpeTto resta causale.
+Il progetto confronta BERT XXL italiano, ELECTRA XXL italiano e GePpeTto nel PoS tagging con un protocollo condiviso: rappresentazione per parola mediante mean pooling, classificazione lineare e fine-tuning completo. GePpeTto conserva il backbone causale e adatta la classe ufficiale di token classification al pooling comune.
 
 Nella fase UPOS sul testo originale ELECTRA raggiunge l'accuracy media più alta e BERT la macro-F1 media più alta; GePpeTto presenta punteggi inferiori nelle metriche considerate. L'ablation mostra un calo delle medie con il minuscolo, con variazioni non uniformi tra seed. Questi risultati descrivono il confronto sul corpus e sul protocollo adottati, senza isolare una sola causa architetturale o dimostrare una superiorità generale.
 
@@ -827,7 +868,9 @@ L'esperimento UPOS + FEATS aggiunge quattordici teste morfologiche, mantenendo m
 
 La supervisione morfologica non migliora UPOS in modo uniforme: gli scarti medi di accuracy sono circa $-0{,}096$, $-0{,}029$ e $+0{,}099$ punti percentuali per BERT, ELECTRA e GePpeTto. Anche la macro-F1 cambia in modo diverso tra modelli e seed. Il criterio di selezione comune privilegia UPOS e rende visibile un compromesso con la qualità delle predizioni FEATS, particolarmente evidente nel checkpoint BERT con seed 42.
 
-Un successivo approfondimento potrà valutare una CRF, confrontando classificazione indipendente e decodifica strutturata senza cambiare il pooling. Si tratterebbe di un'ablation architetturale aggiuntiva, distinta dallo studio comune sui dati e non inclusa nelle ventisette esecuzioni. Altri sviluppi possibili sono il confronto tra strategie di pooling e la valutazione su un diverso treebank, ciascuno con verifiche dedicate.
+Nel confronto esterno sullo stesso test, BERT ed ELECTRA hanno accuracy UPOS vicine a UDPipe 2 e macro-F1 più elevate, mentre per la morfologia il risultato dipende dalla metrica considerata.
+
+Gli sviluppi possibili comprendono un'ablation con CRF per studiare la decodifica strutturata, il confronto tra strategie di pooling e la valutazione su un diverso treebank, ciascuno con esperimenti dedicati.
 
 \clearpage
 \phantomsection

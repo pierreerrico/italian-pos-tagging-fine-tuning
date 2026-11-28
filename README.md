@@ -88,7 +88,9 @@ python scripts/analysis/extract_error_examples.py
 python scripts/figures/plot_results.py
 ```
 
-Il primo comando estrae gli errori UPOS. Lo script dei grafici verifica tutti i 18 run UPOS e i 9 run UPOS + FEATS e genera sei figure, in PDF e PNG, per confronti, ablation, attributi morfologici e curve di apprendimento. Richiede Matplotlib (`pip install matplotlib`) e salva le figure in `docs/report/figures/`.
+Il primo comando estrae gli errori UPOS. Lo script dei grafici verifica tutti i 18 run UPOS e i 9 run UPOS + FEATS e genera otto figure, in PDF e PNG, per confronti tra modelli, ablation, riferimento UDPipe 2, confusioni UPOS e curve di apprendimento. Richiede Matplotlib (`pip install matplotlib`) e salva le figure in `docs/report/figures/`.
+
+Per includere UDPipe 2 occorre prima importare la cache locale delle predizioni, con richieste, risposte e metadati, mediante `python scripts/analysis/prepare_udpipe_reference.py --source <cartella-cache>`. Lo script verifica la corrispondenza con il test e con i 27 run del progetto e ricalcola le metriche senza rete o inferenza; i file del riferimento sono salvati in `outputs/references/udpipe_2_15/`. Con `--only` seguito dai nomi delle figure si può rigenerare una selezione dei grafici.
 
 ## Struttura e documentazione
 
