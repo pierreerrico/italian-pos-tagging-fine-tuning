@@ -14,6 +14,7 @@
 \setlength{\parindent}{1em}
 \emergencystretch=2em
 \newcommand{\modelid}[1]{{\small\path{#1}}}
+\newcommand{\architecturewidth}{0.85\textwidth}
 
 \begin{document}
 \hypersetup{pageanchor=false}
@@ -224,22 +225,22 @@ RNN, LSTM e BiLSTM costruiscono invece rappresentazioni contestuali elaborando i
 \section{Architettura BERT}
 \label{sec:bert-architecture}
 
-Tra i modelli basati sull'architettura Transformer, Bidirectional Encoder Representations from Transformers (BERT)~\cite{devlin2019} sfrutta un Transformer Encoder-only bidirezionale per produrre rappresentazioni contestuali dei token, risultando particolarmente adatto a compiti come il PoS tagging, nei quali la classificazione grammaticale dipende dal contesto frasale.
+Tra i modelli basati sull'architettura Transformer, Bidirectional Encoder Representations from Transformers (BERT)~\cite{devlin2019} sfrutta un Transformer Encoder-only bidirezionale per produrre rappresentazioni contestuali dei token, risultando particolarmente adatto a compiti come il PoS tagging.
 
 \subsection{Tokenizzazione}
 \label{subsec:tokenization}
 
-L'input dell'encoder di BERT è costituito da token prodotti da WordPiece, un metodo di tokenizzazione che mantiene le parole intere oppure le suddivide in frammenti più piccoli (i.e. \textit{subword}), selezionati da un vocabolario predefinito. Il modello utilizzato, \texttt{dbmdz/bert-base-italian-xxl-cased}, è nella variante \emph{cased} (i.e.  mantiene la distinzione tra lettere maiuscole e minuscole durante la tokenizzazione~\cite{bertxxl}). Ad esempio, il suo tokenizer rappresenta \emph{bicicletta} con un singolo token, mentre suddivide \emph{casetta} in \texttt{case} e \texttt{\#\#tta} (il prefisso \texttt{\#\#} indica la continuazione della parola). Una parola assente dal training PoS può quindi essere rappresentata combinando subword già presenti nel vocabolario di BERT~\cite{devlin2019}.
+L'input dell'encoder di BERT è costituito da token prodotti da WordPiece, un metodo di tokenizzazione che mantiene le parole intere oppure le suddivide in frammenti più piccoli (i.e. \textit{subword}), selezionati da un vocabolario predefinito. Ad esempio, la parola \emph{bicicletta} viene rappresentata con un singolo token, mentre \emph{casetta} viene suddivisa in \texttt{case} e \texttt{\#\#tta} (il prefisso \texttt{\#\#} indica la continuazione della parola). Una parola assente dal training PoS può quindi essere rappresentata combinando subword già presenti nel vocabolario di BERT~\cite{devlin2019}.
 
 \subsection{Struttura dell'encoder}
 \label{subsec:encoder-structure}
 
-Il modello \texttt{dbmdz/bert-base-italian-xxl-cased} adotta la configurazione BERT-Base, composta da 12 blocchi Transformer Encoder, 12 teste di attenzione per blocco e rappresentazioni vettoriali di dimensione 768~\cite{bertxxl}. Il backbone utilizzato conta circa 110 milioni di parametri. Le rappresentazioni vettoriali dei token (i.e. \textit{token embeddings}) vengono sommate agli embedding posizionali e di segmento, che codificano rispettivamente la posizione nella sequenza e l'appartenenza ai segmenti di testo. Le rappresentazioni risultanti attraversano i 12 blocchi in successione~\cite{devlin2019}. La Figura~\ref{fig:bert-encoder-structure} riassume il flusso delle rappresentazioni e la struttura interna di ciascun blocco.
+La configurazione BERT-Base è composta da 12 blocchi Transformer Encoder, 12 teste di attenzione per blocco e rappresentazioni vettoriali di dimensione 768~\cite{bertxxl}, per un totale di circa 110 milioni di parametri. Le rappresentazioni vettoriali dei token (i.e. \textit{token embeddings}) vengono sommate agli embedding posizionali e di segmento, che codificano rispettivamente la posizione nella sequenza e l'appartenenza ai segmenti di testo. Le rappresentazioni risultanti attraversano i 12 blocchi in successione~\cite{devlin2019}. La Figura~\ref{fig:bert-encoder-structure} riassume il flusso delle rappresentazioni e la struttura interna di ciascun blocco.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.90\textwidth]{figures/bert_encoder_structure.pdf}
-\caption{Struttura dell'encoder BERT-Base utilizzato nel progetto, con 12 teste di attenzione per blocco e vettori di 768 componenti. A sinistra, il flusso delle rappresentazioni procede dall'alto verso il basso attraverso i 12 blocchi; a destra, la struttura interna comune a tutti i blocchi, con attenzione bidirezionale, rete feed-forward e connessioni residue. La freccia di uscita mostra, come esempio, il passaggio dal primo al secondo blocco. Schema basato sull'architettura descritta da Devlin et al.~\cite{devlin2019}.}
+\includegraphics[width=\architecturewidth]{figures/bert_encoder_structure.pdf}
+\caption{Schema dell'encoder BERT-Base~\cite{devlin2019}.}
 \label{fig:bert-encoder-structure}
 \end{figure}
 
@@ -271,27 +272,27 @@ La rete feed-forward applica indipendentemente a ciascun token due trasformazion
 
 Nel BERT originale il preaddestramento combina il Masked Language Modeling (MLM) e la Next Sentence Prediction (NSP). Nel MLM viene selezionato casualmente il 15\% dei token della sequenza: di questi, l'80\% viene sostituito con il token speciale \texttt{[MASK]}, il 10\% con un token casuale e il restante 10\% rimane invariato. Il modello deve predire i token originali nelle posizioni selezionate, sfruttando il contesto bidirezionale. La NSP richiede invece di determinare se due segmenti di testo siano consecutivi nel corpus, mediante una classificazione binaria~\cite{devlin2019}.
 
-Attraverso il preaddestramento, BERT apprende rappresentazioni linguistiche contestuali da grandi quantità di testo, che possono successivamente essere adattate a diversi compiti supervisionati mediante fine-tuning. Il checkpoint adottato è stato preaddestrato su corpora italiani~\cite{bertxxl}.
+Attraverso il preaddestramento, BERT apprende rappresentazioni linguistiche contestuali da grandi quantità di testo, che possono successivamente essere adattate a diversi compiti supervisionati mediante fine-tuning.
 
 \section{Architettura ELECTRA}
 \label{sec:electra-architecture}
 
-ELECTRA è un modello basato su un Transformer Encoder bidirezionale, che produce una rappresentazione contestuale per ciascun token. Come in BERT, ogni posizione può utilizzare le informazioni presenti sia prima sia dopo di essa nella frase. La differenza principale riguarda l'obiettivo di preaddestramento, basato sul riconoscimento dei token sostituiti~\cite{electra2020}.
+ELECTRA è un modello basato su un Transformer Encoder bidirezionale, similmente a BERT. Come in BERT, ogni posizione può utilizzare le informazioni presenti sia prima sia dopo di essa nella frase. La differenza principale riguarda l'obiettivo di preaddestramento, basato sul riconoscimento dei token sostituiti~\cite{electra2020}.
 
 \subsection{Tokenizzazione}
 \label{subsec:electra-tokenization}
 
-Il checkpoint \modelid{dbmdz/electra-base-italian-xxl-cased-discriminator} impiega WordPiece nella variante \emph{cased}, come BERT (Sezione~\ref{subsec:tokenization})~\cite{electramodel}.
+ELECTRA impiega la medesima tokenizzazione WordPiece di BERT (Sezione~\ref{subsec:tokenization})~\cite{electramodel}.
 
 \subsection{Struttura dell'encoder}
 \label{subsec:electra-encoder-structure}
 
 Il discriminatore adotta la configurazione BERT-Base descritta nella Sezione~\ref{subsec:encoder-structure}, ripresa nello schema della Figura~\ref{fig:electra-encoder-structure}, con un backbone che conta circa 109 milioni di parametri~\cite{electramodel}; per il PoS tagging, la testa binaria di preaddestramento viene sostituita da una testa di classificazione UPOS.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/electra_encoder_structure.pdf}
-\caption{Schema dell'encoder del discriminatore ELECTRA, con dodici blocchi bidirezionali e rappresentazioni di 768 componenti; il dettaglio dei blocchi esplicita le connessioni residue e la normalizzazione applicata dopo ogni sottoblocco, secondo la struttura condivisa con BERT~\cite{electra2020,electramodel}.}
+\includegraphics[width=\architecturewidth]{figures/electra_encoder_structure.pdf}
+\caption{Schema dell'encoder del discriminatore ELECTRA ~\cite{electra2020,electramodel}.}
 \label{fig:electra-encoder-structure}
 \end{figure}
 
@@ -300,19 +301,30 @@ Il discriminatore adotta la configurazione BERT-Base descritta nella Sezione~\re
 
 Il preaddestramento di ELECTRA, denominato \emph{replaced token detection}, impiega un generatore e un discriminatore. Il generatore apprende a ricostruire token mascherati e propone sostituzioni plausibili; il discriminatore riceve la sequenza così modificata e deve riconoscere, in ogni posizione, se il token coincide con quello originale oppure è stato sostituito. Se il generatore ricostruisce il token corretto, la posizione viene considerata originale~\cite{electra2020}.
 
-L'obiettivo del discriminatore utilizza tutte le posizioni della sequenza, anziché soltanto quelle selezionate per il mascheramento. Al termine del preaddestramento il generatore viene scartato e il discriminatore viene adattato ai compiti supervisionati. Il checkpoint impiegato nel progetto è stato preaddestrato sul corpus italiano XXL~\cite{electra2020,electramodel}.
+L'obiettivo del discriminatore utilizza tutte le posizioni della sequenza, anziché soltanto quelle selezionate per il mascheramento. Al termine del preaddestramento il generatore viene scartato e il discriminatore viene adattato ai compiti supervisionati.
 
 \section{Architettura GePpeTto}
 \label{sec:geppetto-architecture}
 
-GePpeTto è un modello linguistico italiano autoregressivo (i.e. predice il token successivo a partire dai token già osservati), basato sull'architettura GPT-2. Il Transformer Decoder applica un vincolo causale: ogni posizione può utilizzare soltanto i token precedenti e quello corrente~\cite{geppetto2020,gpt22019}. Nel progetto il backbone viene adattato alla classificazione UPOS per parola, mantenendo questo vincolo di attenzione.
+GePpeTto è un modello linguistico italiano autoregressivo (i.e. predice il token successivo a partire dai token già osservati), basato sull'architettura GPT-2. Il Transformer Decoder applica un vincolo causale: ogni posizione può utilizzare soltanto i token precedenti e quello corrente~\cite{geppetto2020,gpt22019}. È possibile adattare il backbone ad altri compiti (come il PoS tagging), pur mantenendo questo vincolo di attenzione.
 
 \subsection{Tokenizzazione}
 \label{subsec:geppetto-tokenization}
 
-Il \emph{Byte-Pair Encoding} (BPE) costruisce un vocabolario di subword a partire da unità elementari. In fase di apprendimento fonde iterativamente la coppia di simboli adiacenti più frequente nel corpus, mentre in fase di tokenizzazione applica al nuovo testo le fusioni apprese~\cite{sennrich2016}. L'approccio è concettualmente simile a WordPiece, ma in BPE è assente un criterio di verosimiglianza nella scelta delle nuove unità~\cite{wu2016gnmt}.
-
-GePpeTto adotta la variante \emph{byte-level} di BPE, in cui le unità iniziali sono i byte della codifica del testo, anziché i caratteri. Questo permette di rappresentare anche parole non osservate come sequenze di token più piccoli~\cite{gpt22019,hfgpt2}. Il vocabolario comprende 30\,000 token e la tokenizzazione conserva la distinzione tra maiuscole e minuscole~\cite{geppettomodel}.
+GePpeTto adotta una variante del \emph{Byte-Pair Encoding} (BPE),
+un algoritmo di tokenizzazione che costruisce un vocabolario di
+subword attraverso la fusione progressiva di unità elementari.
+Nella variante \emph{byte-level}, impiegata dal modello, tali
+unità corrispondono ai byte della rappresentazione del testo.
+Durante la fase di apprendimento del vocabolario, l'algoritmo
+individua e fonde iterativamente la coppia di simboli adiacenti
+più frequente nel corpus. Le regole di fusione così apprese
+vengono successivamente applicate per tokenizzare nuovi
+testi~\cite{sennrich2016}. Sebbene concettualmente simile a
+WordPiece, BPE si distingue da quest'ultimo per il criterio
+di selezione delle coppie da fondere, basato sulla frequenza
+di co-occorrenza anziché sulla massimizzazione della
+verosimiglianza~\cite{wu2016gnmt}.
 
 \subsection{Struttura del decoder}
 \label{subsec:geppetto-decoder-structure}
@@ -321,15 +333,15 @@ GePpeTto adotta dodici blocchi Transformer Decoder, dodici teste di attenzione e
 
 Come illustrato nella Figura~\ref{fig:geppetto-decoder-structure}, ogni blocco combina attenzione causale, una rete feed-forward con attivazione GELU, connessioni residue e LayerNorm applicata prima dei sottoblocchi; gli embedding posizionali sono appresi e una normalizzazione finale produce gli stati del backbone~\cite{gpt22019,hfgpt2}. Il calcolo dell'attenzione segue il principio dell'Equazione~\ref{eq:scaled-dot-product-attention}, mascherando le posizioni successive al token considerato.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/geppetto_decoder_structure.pdf}
-\caption{Schema del decoder di GePpeTto, che applica attenzione causale e LayerNorm prima dei sottoblocchi, mentre una normalizzazione finale conclude la pila dei dodici blocchi; i vettori hanno 768 componenti e le connessioni residue conservano il percorso diretto dell'informazione~\cite{gpt22019,geppettomodel}.}
+\includegraphics[width=\architecturewidth]{figures/geppetto_decoder_structure.pdf}
+\caption{Schema del decoder di GePpeTto~\cite{gpt22019,geppettomodel}.}
 \label{fig:geppetto-decoder-structure}
 \end{figure}
 
 \begin{samepage}
-Le rappresentazioni del decoder dipendono dal token corrente e dal prefisso che lo precede. BERT ed ELECTRA possono invece utilizzare entrambi i lati del contesto.
+A differenza di BERT ed ELECTRA, che possono utilizzare entrambi i lati del contesto per produrre gli embedding, le rappresentazioni del decoder di GePpeTto dipendono solo dal token corrente e dal prefisso che lo precede.
 
 \subsection{Preaddestramento}
 \label{subsec:geppetto-pretraining}
@@ -338,26 +350,64 @@ GePpeTto è stato preaddestrato sull'italiano con l'obiettivo di predire il toke
 \end{samepage}
 
 \section{Obiettivi del progetto}
-L'obiettivo è confrontare tre checkpoint preaddestrati distinti sullo stesso compito e sullo stesso corpus, con mean pooling e classificazione UPOS per parola comuni. La domanda riguarda la correttezza e gli errori dei sistemi ottenuti con il protocollo adottato, insieme al costo dell'adattamento e dell'inferenza. Le differenze di preaddestramento e di contesto causale o bidirezionale rimangono proprietà dei modelli confrontati.
+L'obiettivo principale del lavoro è confrontare tre modelli preaddestrati sul medesimo compito di classificazione UPOS, utilizzando lo stesso corpus e un protocollo sperimentale comune. L'analisi considera le prestazioni predittive, la natura degli errori commessi e il costo computazionale delle fasi di adattamento e inferenza.
 
-Un secondo obiettivo è studiare il contributo dell'informazione sulle maiuscole e della supervisione morfologica FEATS attraverso due ablation separate. La prima confronta, per ogni modello, una configurazione addestrata sul testo originale e una addestrata sul testo minuscolo. La stessa trasformazione si applica ai dati di selezione e di valutazione, conservando parole, ordine e categorie \emph{gold} (i.e. le annotazioni di riferimento fornite dal corpus, rispetto alle quali si valutano le predizioni).
+Un secondo obiettivo consiste nell'analizzare il contributo delle maiuscole e della supervisione morfologica FEATS mediante due distinti studi di ablation.
 
-La seconda ablation valuta l'effetto della supervisione morfologica sul compito UPOS ed è limitata al testo originale: UPOS e UPOS + FEATS partono dallo stesso checkpoint preaddestrato, mantenendo modello, dati, seed, dieci epoche e criterio di selezione. La configurazione congiunta aggiunge quattordici teste e la supervisione morfologica. Si studiano quindi le prestazioni FEATS e le differenze UPOS fra i due training indipendenti.
+Il primo valuta l'incidenza delle maiuscole sulla classificazione UPOS, confrontando, per ciascun modello, una configurazione addestrata sul testo originale e una sul testo convertito interamente in minuscolo, applicando la stessa trasformazione ai dati di validazione e di test.
+
+Il secondo studio analizza, limitatamente al testo originale, l'effetto della predizione congiunta delle categorie UPOS e degli attributi morfologici FEATS, valutando le prestazioni nella predizione di entrambi e le eventuali variazioni nella classificazione UPOS introdotte dalla supervisione morfologica.
 
 \chapter{Metodologia}
 \label{chap:methodology}
-\section{Definizione del task}
-Ogni esempio è una frase $x=(w_1,\ldots,w_n)$ con una sequenza di etichette gold $y=(y_1,\ldots,y_n)$, dove $y_i$ appartiene all'inventario UPOS $C$. Il sistema deve restituire esattamente un'etichetta per ciascuna parola e nello stesso ordine.
+\section{Definizione dei task}
+\label{sec:method-experimental-design}
+L'esperimento confronta BERT, ELECTRA e GePpeTto nelle tre configurazioni della Tabella~\ref{tab:task-configurations} e della Figura~\ref{fig:model-architectures}: UPOS, UPOS (solo minuscole) e UPOS + FEATS. Per ciascun modello, UPOS sul testo originale è il riferimento comune alle due ablation, che studiano separatamente l'effetto della rimozione delle maiuscole e dell'aggiunta della supervisione morfologica.
 
-Nella seconda fase ogni parola possiede anche un dizionario di caratteristiche FEATS, che può essere vuoto. Il modello predice un valore o l'assenza per ciascun attributo appreso dal training, mantenendo una sola decisione UPOS per parola.
+Le rappresentazioni delle subword di una parola vengono aggregate mediante mean pooling, cioè facendone la media, e passate a teste lineari: classificatori che producono i punteggi delle etichette attraverso combinazioni pesate delle componenti del vettore e un termine costante appreso.
 
-\section{Corpus e provenienza dei dati}
-\label{sec:data-provenance}
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{lXcc}
+\toprule
+Configurazione & Testo & UPOS & FEATS\\
+\midrule
+UPOS & Originale & Lineare & --\\
+UPOS (solo minuscole) & Minuscolo & Lineare & --\\
+UPOS + FEATS & Originale & Lineare & 14 teste lineari\\
+\bottomrule
+\end{tabularx}
+\caption{Obiettivi di predizione e condizioni del testo per ciascuno dei tre modelli.}
+\label{tab:task-configurations}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/model_architectures.pdf}
+\caption{Le tre configurazioni applicate a ciascun modello.}
+\label{fig:model-architectures}
+\end{figure}
+
+Ciascuna delle tre configurazioni viene eseguita per tutti e tre i modelli con i seed 42, 123 e 456, ossia tre valori iniziali del generatore casuale, per un totale di 27 prove: nove UPOS, nove UPOS (solo minuscole) e nove UPOS + FEATS. L'impiego degli stessi seed permette confronti appaiati, nei quali si confrontano esecuzioni dello stesso modello con lo stesso seed~\cite{seeds}.
+
+Nel riferimento sul solo UPOS, a ogni frase di $n$ parole $x=(w_1,\ldots,w_n)$ corrisponde una sequenza di etichette \emph{gold} $y=(y_1,\ldots,y_n)$ (i.e. le annotazioni di riferimento fornite dal corpus), con $y_i$ appartenente all'inventario UPOS $C$; il modello deve predire una sola categoria per ogni parola, rispettandone l'ordine.
+
+Per l'ablation delle maiuscole, la conversione in minuscolo viene applicata a tutte le frasi del corpus, conservando annotazioni, numero e ordine delle parole. Poiché la trasformazione può modificare anche la suddivisione in subword, il confronto misura l'effetto complessivo della rimozione delle maiuscole nel sistema, compreso il contributo del tokenizer.
+
+Nell'esperimento congiunto UPOS + FEATS, limitato al testo originale, il modello deve assegnare a ogni parola sia una categoria UPOS sia un insieme di caratteristiche morfologiche, che può essere vuoto. Per ciascun attributo si predice quindi un valore oppure la sua assenza.
+\FloatBarrier
+
+\section{Dati e annotazioni}
+\label{sec:data-annotation}
+
+\subsection{Corpus e suddivisione}
+\label{subsec:corpus-subdivision}
 Il corpus di riferimento è UD Italian-ISDT, release 2.15~\cite{isdt}. La repository ufficiale \modelid{UniversalDependencies/UD_Italian-ISDT} su GitHub distribuisce le annotazioni originali in file CoNLL-U (i.e. file di testo tabulari che associano parole e annotazioni linguistiche)~\cite{conllu}.
 
-Per gli esperimenti si carica la distribuzione dello stesso corpus su Hugging Face (HF), in file Parquet (i.e. file binari tabulari organizzati per colonne), con una frase per riga~\cite{hfdata}. La corrispondenza con i file CoNLL-U originali è stata verificata sui tre split, confrontando frasi, parole, etichette UPOS e annotazioni FEATS. Nei CoNLL-U usati per questo confronto si considerano le parole sintattiche con identificativo intero, escludendo le righe relative a token multiparola e nodi vuoti.
+Per gli esperimenti si carica la distribuzione dello stesso corpus su Hugging Face (HF), in file Parquet (i.e. file binari tabulari organizzati per colonne), con una frase per riga~\cite{hfdata}. La corrispondenza con le annotazioni originali è stata verificata confrontando frasi, parole, categorie UPOS e caratteristiche FEATS.
 
-Si mantengono gli split ufficiali: training per l'aggiornamento dei parametri, development per la selezione e test per la valutazione finale. La Tabella~\ref{tab:data} ne riporta i conteggi. Al caricamento si controllano la corrispondenza tra parole ed etichette, l'ordine delle frasi e la provenienza. Un hash della rappresentazione canonica di ciascuno split permette di individuare modifiche ai dati; le due condizioni dell'ablation condividono la stessa sequenza di etichette gold.
+Si mantengono le tre suddivisioni ufficiali del corpus, dette split: il training serve ad aggiornare i parametri, il development a selezionare il modello e il test alla valutazione finale.
 
 \begin{table}[!htbp]
 \centering
@@ -370,238 +420,194 @@ Development & 564 & 11\,907 & 17\\
 Test & 482 & 10\,417 & 15\\
 \bottomrule
 \end{tabular}
-\caption{Dimensioni verificate del corpus HF ISDT 2.15. Il test non contiene occorrenze gold di \texttt{INTJ} e \texttt{PART}.}
+\caption{Dimensioni del corpus HF ISDT 2.15. Il test non contiene occorrenze gold di \texttt{INTJ} e \texttt{PART}.}
 \label{tab:data}
 \end{table}
 
-\subsection{Rappresentazione delle caratteristiche morfologiche}
+\subsection{Codifica delle FEATS}
 \label{sec:feats-representation}
-Il training contiene quattordici attributi FEATS e quaranta coppie attributo-valore: \texttt{Clitic}, \texttt{Definite}, \texttt{Degree}, \texttt{Foreign}, \texttt{Gender}, \texttt{Mood}, \texttt{NumType}, \texttt{Number}, \texttt{Person}, \texttt{Polarity}, \texttt{Poss}, \texttt{PronType}, \texttt{Tense} e \texttt{VerbForm}. Per ogni attributo si costruisce un inventario multiclasse con \texttt{<NONE>} all'indice zero, seguito dai valori osservati nel training. Questa classe rappresenta l'attributo assente, anche quando non applicabile alla parola. Eventuali valori multipli vengono ordinati e conservati come un'unica etichetta composta~\cite{conllu}.
+Nei file Parquet, la colonna \texttt{feats} contiene per ciascuna parola una stringa nel formato CoNLL-U, come \texttt{Gender=Fem|Number=Sing}, che indica genere femminile e numero singolare, oppure un valore nullo quando non sono annotate caratteristiche morfologiche.
 
-Nei file Parquet, la colonna \texttt{feats} contiene, per ciascuna parola della frase, una stringa nel formato del campo \texttt{FEATS} di CoNLL-U, come \texttt{Gender=Fem|Number=Sing}, oppure un valore nullo. Le annotazioni vengono lette dalla stessa revisione fissata del corpus e aggiunte in memoria, dopo aver verificato parole, UPOS e ordine rispetto ai dati preparati.
-
-Il gold completo viene conservato per le metriche, comprese le coppie assenti dall'inventario di training. Il test contiene \texttt{Typo=Yes}, non appreso dalle teste disponibili; la relativa occorrenza viene quindi valutata senza eliminarla.
+Dal training si ricavano 14 attributi e 40 coppie attributo-valore. Per ogni attributo si costruisce un insieme di etichette composto dai valori osservati e dalla classe \texttt{<NONE>}, che indica l'assenza dell'attributo, anche quando non applicabile alla parola. Se un attributo presenta più valori per la stessa parola, questi vengono trattati come un'unica etichetta composta~\cite{conllu}.
 
 \section{Metriche di valutazione}
 \label{sec:metrics}
 
 \subsection{Accuracy}
-L'accuracy misura la frazione di parole con etichetta predetta uguale a quella di riferimento. Indicando con $N$ il numero totale di parole e con $\hat y_i$ la predizione, si definisce
+L'accuracy misura la frazione di parole con etichetta predetta uguale a quella di riferimento. Indicando con $N$ il numero totale di parole, con $\hat y_i$ la predizione e con $\mathbf{1}[\cdot]$ una funzione che vale 1 quando la condizione tra parentesi è vera e 0 altrimenti, si definisce
 \begin{equation}
 \operatorname{Acc}=\frac{1}{N}\sum_{i=1}^{N}\mathbf{1}[\hat y_i=y_i].
 \end{equation}
-Si noti che ogni parola pesa allo stesso modo, perciò le classi frequenti contribuiscono quindi più delle classi rare al valore complessivo.
+Ogni parola pesa allo stesso modo, perciò le classi frequenti contribuiscono più delle classi rare al valore complessivo.
 
 \subsection{Precision, recall e macro-F1}
+\label{subsec:upos-f1}
 Per ogni categoria $k$, $TP_k$ conta le predizioni corrette della classe, $FP_k$ le parole predette come $k$ con gold diverso e $FN_k$ le parole con gold $k$ assegnate a un'altra classe. Precision e recall sono
 \begin{equation}
  P_k=\frac{TP_k}{TP_k+FP_k},\qquad
  R_k=\frac{TP_k}{TP_k+FN_k}.
 \end{equation}
-La precision descrive l'affidabilità delle predizioni della classe; la recall descrive quante sue occorrenze vengono riconosciute. Il loro compromesso è espresso dall'F1:
+La precision descrive l'affidabilità delle predizioni della classe; la recall descrive quante sue occorrenze vengono riconosciute. Il loro compromesso è espresso dall'F1, mentre la macro-F1 ne calcola la media sulle categorie; indicando con $|C|$ il loro numero, si definisce:
 \begin{equation}
  F_{1,k}=\frac{2TP_k}{2TP_k+FP_k+FN_k},\qquad
  F_1^{\mathrm{macro}}=\frac{1}{|C|}\sum_{k\in C}F_{1,k}.
 \end{equation}
 Ogni rapporto con denominatore nullo viene posto a zero. La macro-F1 assegna lo stesso peso a ciascuna categoria, rendendo visibili difficoltà che l'accuracy può attenuare quando riguardano classi rare.
 
-Si riportano due inventari per la media. La \emph{macro-F1 totale} utilizza tutti i diciassette tag UPOS; la \emph{macro-F1 sulle classi presenti} considera i tag con supporto gold positivo nello split valutato. Entrambe mantengono nei conteggi gli errori verso categorie diverse. Le classi assenti hanno F1 nullo nella media totale, anche se non vengono mai predette: con $m$ classi gold presenti su diciassette il massimo della media totale è pertanto $m/17$. Nel test verificato sono presenti quindici classi, per cui il massimo della macro-F1 totale è $15/17\simeq88{,}24\%$, mentre la media sulle classi presenti può raggiungere il 100\%.
+Il supporto di una categoria è il numero delle sue occorrenze nelle annotazioni gold. Si riportano la \emph{macro-F1 totale}, calcolata sui diciassette tag UPOS, e la \emph{macro-F1 sulle classi presenti}, limitata ai tag con supporto gold positivo nell'insieme valutato. Il calcolo mantiene anche gli errori verso i tag assenti dal riferimento.
 
-Al fine di selezionare i checkpoint sia nel training UPOS sia in quello UPOS + FEATS si usa la macro-F1 totale UPOS sul development.
+Le classi assenti hanno F1 nullo nella media totale, il cui massimo con $m$ classi presenti è $m/17$. Poiché il test contiene quindici tag, i valori massimi sono $15/17\simeq88{,}24\%$ per la macro-F1 totale e 100\% per quella sulle classi presenti.
 
+\begin{samepage}
 \subsection{Metriche FEATS}
 \label{sec:feats-metrics}
-L'accuracy esatta FEATS richiede che l'intero dizionario predetto coincida con quello gold. Indicando con $G_i$ e $P_i$ gli insiemi di coppie attributo-valore della parola $i$, si definisce
+L'accuracy esatta FEATS richiede che gli insiemi di coppie attributo-valore predetti $P_i$ coincidano con quelli gold $G_i$:
 \begin{equation}
 \operatorname{Acc}_{\mathrm{FEATS}}=\frac{1}{N}\sum_{i=1}^{N}\mathbf{1}[G_i=P_i].
 \end{equation}
-La misura comprende gli insiemi vuoti: nel test sono 4\,055 su 10\,417 parole. L'accuracy per attributo considera invece ogni decisione parola-attributo e include \texttt{<NONE>}; gli attributi valutati sono l'unione di quelli del training, del gold e delle predizioni. La frequenza delle assenze può mantenere alta questa seconda accuracy, che viene quindi letta insieme alla corrispondenza dell'intero insieme.
+\end{samepage}
+La misura comprende gli insiemi vuoti: nel test sono 4\,055 su 10\,417 parole.
 
-La macro-F1 tratta ogni coppia attributo-valore, come \texttt{Gender=Fem}, come una classe e ne conta presenza gold, presenza predetta e intersezione sulle singole parole. Si esclude \texttt{<NONE>} dalla media. L'inventario totale comprende le quaranta coppie del training e le ulteriori coppie gold o predette; la versione sulle classi presenti considera solo le coppie con supporto gold positivo. Nel test risultano quarantuno coppie complessive e trentotto presenti, includendo \texttt{Typo=Yes}. Le classi sconosciute al modello restano nei conteggi degli errori.
+L'accuracy per attributo considera ogni decisione parola-attributo e include \texttt{<NONE>}; gli attributi valutati sono l'unione di quelli del training, del gold e delle predizioni. La frequenza delle assenze può mantenere alta questa seconda accuracy, che viene quindi letta insieme alla corrispondenza dell'intero insieme.
+
+La macro-F1 tratta ogni coppia attributo-valore, come \texttt{Gender=Fem}, come una classe e ne conta presenza gold, presenza predetta e intersezione sulle singole parole. Si esclude \texttt{<NONE>} dalla media. L'inventario totale comprende le coppie del training e le ulteriori coppie gold o predette; la versione sulle classi presenti considera solo le coppie con supporto gold positivo.
+
+Nel test risultano quarantuno coppie complessive e trentotto presenti. La coppia \texttt{Typo=Yes}, assente dal training e quindi non predicibile dalle teste disponibili, resta nel riferimento gold e viene conteggiata tra gli errori.
 
 L'accuracy congiunta richiede che siano corretti sia UPOS sia l'intero dizionario FEATS della parola. Si conservano inoltre precision, recall, F1 e supporto per coppia, insieme alle accuracy e macro-F1 dei singoli attributi.
 
 \subsection{Aggregazione e variazioni appaiate}
-Per ciascun modello e condizione si riportano media e deviazione standard campionaria sui seed 42, 123 e 456, conservando anche le singole misure~\cite{seeds}. L'effetto dell'ablation viene espresso in punti percentuali mediante
+\label{subsec:method-aggregation-error-analysis}
+Per ciascuna combinazione di modello e configurazione si calcolano la media e la deviazione standard campionaria delle tre esecuzioni, che riassumono rispettivamente il livello medio delle prestazioni e la loro dispersione~\cite{seeds}. Indicando con $M$ una metrica in $[0,1]$ e con $s$ il seed dell'esecuzione, l'effetto dell'ablation viene espresso in punti percentuali mediante
 \begin{equation}
 \Delta_{s}=100\bigl(M_{\mathrm{minuscolo},s}-M_{\mathrm{originale},s}\bigr),
 \end{equation}
-dove $M$ è una metrica in $[0,1]$. Un valore negativo segnala una riduzione dopo la rimozione delle maiuscole.
+Un valore negativo di $\Delta_s$ segnala una riduzione dopo la rimozione delle maiuscole.
 
-Le variazioni tra fase congiunta e fase UPOS vengono appaiate per modello e seed sul solo testo originale, e riportate separatamente dall'ablation delle maiuscole. Il verso della differenza è fase congiunta meno fase UPOS, in punti percentuali.
+Per l'ablation FEATS si applica lo stesso appaiamento per modello e seed sul solo testo originale, calcolando la differenza tra UPOS + FEATS e la baseline UPOS, in punti percentuali.
 
 \section{Scelta dei checkpoint}
 \label{sec:checkpoints}
-Il confronto usa tre checkpoint distinti, riassunti nella Tabella~\ref{tab:models}. La selezione ha privilegiato modelli adattabili su una singola GPU e differenze che abbiano un significato per il task: due encoder italiani con diversa procedura di preaddestramento e un backbone causale italiano di dimensione confrontabile, tutti adattati alla classificazione per parola.
+Per ogni modello si sceglie un checkpoint, i.e. una versione dei pesi ottenuta dal preaddestramento, mantenuta fissa come punto di partenza per tutte le configurazioni. La selezione privilegia modelli adattabili su una singola GPU: due encoder italiani con diverse procedure di preaddestramento e un decoder causale italiano di dimensione confrontabile, riportati nella Tabella~\ref{tab:models}.
 
 \begin{table}[!htbp]
 \centering\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.8cm}}
 \toprule
-Modello & Checkpoint Hugging Face & Adattamento\\
+Modello & Checkpoint Hugging Face & Tipo\\
 \midrule
-BERT XXL italiano & \modelid{dbmdz/bert-base-italian-xxl-cased} & Fine-tuning dell'encoder e della testa UPOS\\[3pt]
-ELECTRA XXL italiano & \modelid{dbmdz/electra-base-italian-xxl-cased-discriminator} & Fine-tuning dell'encoder e della testa UPOS\\[3pt]
-GePpeTto & \modelid{LorenzoDeMattei/GePpeTto} & Fine-tuning del backbone causale e della testa UPOS per parola\\
+BERT XXL italiano & \modelid{dbmdz/bert-base-italian-xxl-cased} & Encoder bidirezionale\\[3pt]
+ELECTRA XXL italiano & \modelid{dbmdz/electra-base-italian-xxl-cased-discriminator} & Encoder bidirezionale\\[3pt]
+GePpeTto & \modelid{LorenzoDeMattei/GePpeTto} & Decoder causale\\
 \bottomrule
 \end{tabularx}
-\caption{Modelli del confronto principale. Le revisioni immutabili dei checkpoint sono fissate nella configurazione del notebook e conservate negli output di esecuzione.}
+\caption{Checkpoint preaddestrati utilizzati come punto di partenza per gli esperimenti.}
 \label{tab:models}
 \end{table}
 
-\subsection{BERT XXL italiano}
-Il checkpoint BERT XXL adotta la configurazione BERT-Base descritta nella Sezione~\ref{sec:bert-architecture}. La sigla XXL identifica la variante preaddestrata su un corpus italiano ampliato con la componente italiana di OSCAR (i.e. una raccolta multilingue di testi web non annotati, suddivisi per lingua)~\cite{oscar}, per circa 81 GB di testo secondo gli autori; a differenza di quanto il nome possa suggerire, non indica un encoder con più strati~\cite{bertxxl}.
+È bene notare che, per i checkpoint BERT ed ELECTRA selezionati, la sigla \emph{XXL} si riferisce al corpus di preaddestramento ampliato con la componente italiana di OSCAR (i.e. una raccolta multilingue di testi web non annotati, suddivisi per lingua)~\cite{oscar}, per un totale di circa 81 GB, e non a un aumento del numero di strati dell'encoder~\cite{bertxxl,electramodel}.
 
-\subsection{ELECTRA XXL italiano}
-Si utilizza il checkpoint italiano del discriminatore descritto nella Sezione~\ref{sec:electra-architecture}, sostituendo la testa di preaddestramento con il classificatore UPOS~\cite{electramodel}.
+La dicitura \emph{cased}, presente nel nome dei due encoder, indica che la tokenizzazione conserva la distinzione tra maiuscole e minuscole, proprietà utile per l'ablation perché l'informazione rimane disponibile nella condizione originale e viene rimossa intenzionalmente solo nella versione convertita in minuscolo.
 
-Il corpus italiano XXL e la forma dell'output per parola rendono ELECTRA un confronto pertinente per BERT. Tuttavia, checkpoint, ottimizzazione di preaddestramento e rappresentazioni non coincidono: gli scarti finali non isolano causalmente il solo obiettivo di preaddestramento. Nel fine-tuning si mantiene la stessa strategia di pooling e la stessa forma della testa per ridurre differenze introdotte dal codice del task.
+\section{Rappresentazione e classificazione delle parole}
+\label{sec:word-representation}
 
-\subsection{GePpeTto}
-\label{subsec:geppetto-checkpoint}
-
-Si utilizza \modelid{LorenzoDeMattei/GePpeTto}, alla revisione immutabile \path{d4b79e7cb2b41925adf2837a7715243f56eaf705}. Il preaddestramento italiano, una dimensione confrontabile con quella degli encoder e l'attenzione causale motivano la scelta~\cite{geppetto2020,geppettomodel}. Tutti i parametri vengono aggiornati con gli stessi iperparametri di training degli altri due classificatori.
-
-L'input è la sequenza delle parole gold della frase (i.e. le unità già individuate nel corpus). Il modello restituisce uno score per ogni coppia parola--categoria; la predizione seleziona una delle diciassette classi. L'allineamento tra parole e subword segue la stessa procedura adottata per BERT ed ELECTRA.
-
-\section{Allineamento e mean pooling}
+\subsection{Allineamento e mean pooling}
 \label{sec:pooling}
 La tokenizzazione può suddividere una parola in più subword, mentre le annotazioni UPOS e FEATS restano associate alla parola intera; per mantenere questa corrispondenza, ogni frammento viene ricondotto alla parola di origine e le rappresentazioni dei frammenti vengono aggregate mediante mean pooling~\cite{acs2021}.
 
-Indicando con $S_i$ l'insieme delle posizioni associate alla parola $w_i$ e con $h_j\in\mathbb{R}^{d}$ il vettore finale del backbone alla posizione $j$, la rappresentazione della parola è
+Indicando con $S_i$ l'insieme delle posizioni associate alla parola $w_i$ e con $h_j\in\mathbb{R}^{d}$ il vettore di $d=768$ componenti prodotto dal modello alla posizione $j$, la rappresentazione della parola è la media dei $|S_i|$ vettori corrispondenti ai suoi frammenti:
 \begin{equation}
 \label{eq:meanpool}
 z_i=\frac{1}{|S_i|}\sum_{j\in S_i}h_j.
 \end{equation}
-Token speciali e padding, che non appartengono ad alcun $S_i$, sono esclusi dalla media, la quale conserva la dimensione dei vettori senza introdurre parametri aggiuntivi e produce una sola rappresentazione per parola. La scelta, comune ai tre modelli, combina esplicitamente tutti i frammenti anziché utilizzare la sola prima subword~\cite{hfclassification}: in una suddivisione illustrativa di \emph{inutile} in \emph{in} e \emph{utile}, entrambi contribuiscono quindi alla rappresentazione finale.
+Token speciali e padding (i.e. i token di riempimento usati per uniformare la lunghezza delle sequenze), che non appartengono ad alcun $S_i$, sono esclusi dalla media. L'aggregazione conserva la dimensione dei vettori senza introdurre parametri aggiuntivi e produce una sola rappresentazione per parola.
 
-\newpage
-\section{Loss di classificazione per parola}
+Rispetto all'impiego della sola prima subword~\cite{hfclassification}, l'aggregazione fa contribuire tutti i frammenti: in una suddivisione illustrativa di \emph{inutile} in \emph{in} e \emph{utile}, entrambi concorrono alla rappresentazione finale. La scelta ha una motivazione linguistica: gli indizi utili al riconoscimento della categoria grammaticale e delle proprietà morfologiche possono trovarsi anche nei frammenti successivi al primo; aggregare le rappresentazioni delle subword permette quindi di includerne esplicitamente il contributo nella rappresentazione della parola~\cite{acs2021}.
+
+\subsection{Teste di classificazione}
+\label{sec:geppetto-classification}
+La testa UPOS è un classificatore lineare che trasforma il vettore $z_i$ in un punteggio per ciascuna delle diciassette categorie; la funzione softmax converte questi punteggi nella probabilità $p_\theta(k\mid x,i)$ della categoria $k$ per la parola $w_i$ nella frase $x$, dove $\theta$ indica i parametri del modello. Nella configurazione congiunta, lo stesso vettore alimenta anche un classificatore lineare per ciascun attributo FEATS, con le etichette definite nella Sottosezione~\ref{sec:feats-representation}.
+
+Prima dei classificatori si applica il dropout, che durante l'addestramento azzera casualmente una parte delle componenti del vettore per ridurre l'adattamento eccessivo ai dati di training; il vettore così regolarizzato è condiviso dalla testa UPOS e dalle eventuali teste FEATS.
+
+Per GePpeTto si adatta la versione ufficiale di GPT-2 per la classificazione dei token~\cite{hfgpt2}, inserendo il mean pooling tra l'uscita del decoder e i classificatori. Si utilizza l'intero decoder per costruire le rappresentazioni, mentre il tag viene assegnato dalla testa lineare; rimane quindi il vincolo causale descritto nella Sottosezione~\ref{subsec:geppetto-decoder-structure}.
+
+\section{Addestramento}
+\label{sec:configuration}
+Ogni esecuzione riparte dal checkpoint preaddestrato del rispettivo modello, inizializzando le teste di classificazione dopo aver impostato il seed. Il fine-tuning aggiorna tutti i pesi con l'ottimizzatore AdamW~\cite{adamw2019}, minimizzando una funzione che misura l'errore di predizione, detta loss.
+
+Le impostazioni fissate prima dell'addestramento, dette iperparametri, sono comuni a tutti i modelli e alle tre configurazioni e sono riportate nella Tabella~\ref{tab:training}. Le frasi vengono elaborate in gruppi, detti batch, mentre un'epoca corrisponde a un passaggio completo sui dati di training.
+
+Il learning rate, che controlla l'ampiezza degli aggiornamenti dei pesi, cresce gradualmente nella fase iniziale di warmup e poi diminuisce linearmente fino al termine del training; il weight decay applica una penalizzazione ai pesi per limitarne la crescita.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{Xc}
+\toprule
+Impostazione & Valore comune\\
+\midrule
+Epoche & 10\\
+Learning rate & $2\cdot10^{-5}$\\
+Batch di training & 8 frasi\\
+Batch di valutazione & 16 frasi\\
+Lunghezza massima della sequenza & 512 subword\\
+Weight decay & 0,01\\
+Warmup & 10\% dei passi\\
+Dropout & 0,1\\
+\bottomrule
+\end{tabularx}
+\caption{Impostazioni condivise dagli esperimenti, fissate senza una ricerca sistematica dei valori ottimali. La copertura di tutte le parole viene verificata durante l'allineamento.}
+\label{tab:training}
+\end{table}
+
+Le esecuzioni utilizzano una GPU RTX 4070 SUPER con 12 GB di memoria e precisione mista: i pesi sono conservati a 32 bit, mentre parte dei calcoli viene effettuata a 16 bit per contenere il consumo di memoria e il costo computazionale.
+
+\subsection{Loss UPOS}
 \label{sec:encoderloss}
-La testa lineare trasforma $z_i$ in uno score per ognuna delle diciassette categorie. La softmax produce la distribuzione $p_\theta(k\mid x,i)$. L'obiettivo supervisionato è la cross-entropy:
+Per UPOS si usa la cross-entropy, scelta standard per la classificazione multiclasse con una sola categoria corretta per parola~\cite{torchce}; la loss penalizza le predizioni che assegnano una bassa probabilità alla categoria gold. Indicando con $B$ l'insieme delle parole valide nel batch e con $N_B$ il loro numero, la loss è
 \begin{equation}
 \label{eq:encoderloss}
-\mathcal{L}_{\mathrm{UPOS}}=-\frac{1}{N_B}\sum_{i\in B}\log p_\theta(y_i\mid x,i),
+\mathcal{L}_{\mathrm{UPOS}}=-\frac{1}{N_B}\sum_{i\in B}\log p_\theta(y_i\mid x,i).
 \end{equation}
-dove $B$ comprende le parole valide del batch su cui viene calcolata la loss e $N_B$ è il loro numero. Il padding è escluso mediante maschera o etichetta di ignoramento~\cite{torchce}. L'aggiornamento dei parametri e l'eventuale accumulo dei gradienti sono gestiti dal \texttt{Trainer}.
+La media attribuisce lo stesso peso a ogni parola ed esclude il padding; l'ottimizzazione aggiorna sia la testa UPOS sia il modello che produce le rappresentazioni.
 
-Questa loss coincide con la log-verosimiglianza negativa delle categorie gold sotto la fattorizzazione adottata dal classificatore. È una scelta naturale per un problema multiclasse con una sola etichetta corretta per parola e consente di aggiornare sia la testa sia il backbone. La predizione seleziona la categoria con score massimo. Lo stesso obiettivo e la stessa media sulle parole valide si applicano a tutti e tre i modelli.
-
-Il piano iniziale non applica pesi di classe o label smoothing. Questa impostazione mantiene un obiettivo semplice e uguale per i tre modelli; le difficoltà sulle categorie rare vengono osservate tramite la macro-F1 e l'analisi per classe. Eventuali pesi dovrebbero essere ricavati dal training e valutati sul development, costituendo una modifica ulteriore da documentare.
-
-\section{Estensione multihead a UPOS e FEATS}
+\subsection{Loss UPOS + FEATS}
 \label{sec:joint-feats-loss}
-Il training UPOS + FEATS carica il backbone dallo stesso checkpoint preaddestrato utilizzato dalla baseline UPOS del corrispondente modello. La testa UPOS e quattordici teste lineari FEATS vengono inizializzate dopo aver impostato il seed e ricevono le stesse rappresentazioni per parola, aggregate con mean pooling e regolarizzate dal dropout condiviso. Ogni testa FEATS predice uno dei propri valori oppure \texttt{<NONE>}. Le teste sono classificatori multiclasse distinti, con argmax in inferenza; non si applicano soglie sigmoid o vincoli dipendenti dal tag UPOS.
-
-Per ciascuna delle nove coppie modello e seed è stata verificata l'identità bit per bit del backbone e della testa UPOS all'inizializzazione dei due esperimenti, prima dell'aggiunta delle teste FEATS.
-
-Indicando con $\mathcal A$ l'insieme dei quattordici attributi, la funzione obiettivo è
+Nel training congiunto, alla loss UPOS si aggiunge la media delle cross-entropy delle teste morfologiche. Indicando con $\mathcal A$ l'insieme dei quattordici attributi, con $\mathcal L_a$ la cross-entropy relativa all'attributo $a$ e con $\lambda$ il peso della componente FEATS, qui fissato a 1, si definisce
 \begin{equation}
 \label{eq:joint-feats-loss}
 \mathcal L_{\mathrm{joint}}=\mathcal L_{\mathrm{UPOS}}+
 \frac{\lambda}{|\mathcal A|}\sum_{a\in\mathcal A}\mathcal L_a,
 \qquad \lambda=1.
 \end{equation}
-Ciascuna $\mathcal L_a$ è una cross-entropy mediata sulle parole valide, comprese le decisioni di assenza; il padding rimane escluso. La media mantiene il peso complessivo della supervisione morfologica indipendente dal numero delle teste. UPOS viene ottimizzato insieme a FEATS e tutte le loss aggiornano il backbone condiviso. I valori gold restano target e non entrano nell'input.
+Ciascuna $\mathcal L_a$ è mediata sulle parole valide e comprende anche le decisioni di assenza \texttt{<NONE>}, mentre il padding resta escluso. La media sulle teste mantiene il peso complessivo della supervisione morfologica indipendente dal numero di attributi; entrambe le componenti della loss aggiornano il modello condiviso.
 
-I nove run congiunti sono training indipendenti, con lo stesso AdamW, scheduler, numero di epoche, batch e learning rate della baseline. Il checkpoint preaddestrato è identificato dalla revisione immutabile del modello. I diciotto run UPOS storici rimangono il riferimento del confronto, senza sovrascriverne modelli, manifest o predizioni.
-
-\section{Token classification di GePpeTto e fine-tuning completo}
-\label{sec:geppetto-classification}
-
-L'implementazione di GePpeTto deriva dalla classe Hugging Face \modelid{GPT2ForTokenClassification}, che associa una testa di classificazione agli stati di GPT-2~\cite{hfgpt2}. La sottoclasse del progetto conserva i moduli \texttt{transformer}, \texttt{dropout} e \texttt{classifier} della classe ufficiale e applica la funzione di mean pooling condivisa prima di dropout e classificatore. L'aggregazione per parola è quindi un adattamento del progetto alla supervisione gold, aggiunto alla classe di riferimento.
-
-La testa restituisce diciassette score per ogni parola e usa la cross-entropy dell'Equazione~\ref{eq:encoderloss}. Il fine-tuning aggiorna tutti i pesi del backbone e della testa, inizializzata dopo aver impostato il seed. Il vincolo causale del Transformer rimane attivo: condividere pooling, loss e impostazioni di ottimizzazione non rende GePpeTto bidirezionale.
-
-Per tutti i modelli i pesi sono mantenuti in FP32 e il calcolo usa autocast BF16 sulle GPU compatibili. Il riferimento hardware è una RTX 4070 SUPER con 12 GB di memoria.
-
-\section{Configurazioni e impostazioni sperimentali}
-\label{sec:configuration}
-Il confronto sulle maiuscole comprende tre modelli, due condizioni di input e tre seed (42, 123 e 456), per $3\times2\times3=18$ run UPOS. L'ablation FEATS riguarda soltanto il testo originale e aggiunge $3\times3=9$ training congiunti, per ventisette esecuzioni complessive. I nove nuovi run e le nove baseline UPOS originali partono dallo stesso checkpoint preaddestrato del rispettivo modello. Tutti i run prevedono dieci epoche di fine-tuning completo e lo stesso criterio di selezione.
-
-Ogni run salva configurazione, revisioni, versioni delle librerie e provenienza dei dati. L'esperimento UPOS mantiene \path{outputs/upos_trainer_v1/}; quello congiunto usa \path{outputs/upos_feats_trainer_v1/}, con directory distinte per modello, condizione e seed. Il selettore \texttt{TASK\_STAGE} vale \texttt{upos} per il confronto sulle maiuscole e \texttt{upos\_feats}, predefinito, per l'ablation morfologica. I due esperimenti hanno inizializzazioni indipendenti dai rispettivi modelli preaddestrati.
-
-Il notebook \path{notebooks/Italian_UPOS_AI.ipynb} organizza la preparazione dei dati, l'allineamento, il training e la valutazione. La cella di training avvia i sistemi e i seed configurati e riutilizza i run già completati e compatibili. Il ciclo di ottimizzazione utilizza Hugging Face \texttt{Trainer}, con valutazione periodica e salvataggio dei checkpoint.
-
-\begin{table}[!htbp]
-\centering\small
-\begin{tabularx}{\textwidth}{Xcc}
-\toprule
-Impostazione & BERT ed ELECTRA & GePpeTto\\
-\midrule
-Epoche massime & 10 & 10\\
-Learning rate & $2\cdot10^{-5}$ & $2\cdot10^{-5}$\\
-Batch di training per dispositivo & 8 & 8\\
-Accumulo dei gradienti & 1 & 1\\
-Batch di valutazione & 16 & 16\\
-Limite della sequenza & 512 subword & 512 subword\\
-Adattamento & Parametri completi & Parametri completi\\
-Seed & \multicolumn{2}{c}{42, 123, 456}\\
-\bottomrule
-\end{tabularx}
-\caption{Configurazione utilizzata, con limite comune di 512 subword e controlli di copertura del corpus. Gli iperparametri di ottimizzazione sono condivisi tra modelli e non derivano da una ricerca sistematica dei valori ottimali.}
-\label{tab:training}
-\end{table}
-
-L'ottimizzazione utilizza AdamW, che separa la penalizzazione dei pesi dall'aggiornamento adattivo~\cite{adamw2019}. Per tutti i modelli si impiegano weight decay 0,01, warmup pari al 10\% dei passi e dropout 0,1. La cella di configurazione del notebook definisce le impostazioni complete; ogni esecuzione le conserva insieme alla provenienza dei dati e agli argomenti del \texttt{Trainer}. Precisione numerica e scheduler vengono registrati con le informazioni di training. Il seed viene impostato prima dell'inizializzazione delle nuove teste di classificazione e controlla le principali operazioni stocastiche, compreso l'ordine dei batch.
-
-Le impostazioni di ottimizzazione, il limite di input e il pooling sono comuni ai tre modelli. Le due condizioni di input riguardano la fase UPOS; la fase FEATS mantiene soltanto il testo originale. Ogni fase condivide anche le proprie teste supervisionate e la funzione obiettivo. Differiscono l'architettura, il tokenizer e il contesto disponibile agli stati: bidirezionale in BERT ed ELECTRA, causale in GePpeTto. I medesimi iperparametri non rendono identici il numero di parametri, il numero di token elaborati o il costo computazionale.
-
-Le impostazioni sono fissate nella configurazione degli esperimenti. Eventuali modifiche richiedono una nuova configurazione identificabile, senza sovrascrivere i risultati prodotti. Il test non guida learning rate, numero di epoche o scelta della strategia di pooling.
-
-\section{Selezione del checkpoint e inferenza}
+\subsection{Selezione del modello}
 \label{sec:selection}
-Al termine di ogni epoca il \texttt{Trainer} valuta il modello sul development e salva un checkpoint. Entrambi gli esperimenti massimizzano la macro-F1 UPOS totale sui diciassette tag del training:
-\begin{equation}
-S_{\mathrm{dev}}=F_{\mathrm{UPOS,all}}.
-\end{equation}
-Il checkpoint migliore viene ricaricato al termine di ciascun training. Le metriche FEATS vengono calcolate per la valutazione, ma non concorrono alla selezione: il criterio rimane comune per confrontare l'effetto dell'aggiunta di supervisione morfologica su UPOS.
+Al termine di ogni epoca si valuta il modello sul development e si conserva la versione del modello con la macro-F1 UPOS totale più alta, descritta nella Sottosezione~\ref{subsec:upos-f1}. Il criterio è lo stesso per UPOS e UPOS + FEATS, così l'effetto della supervisione morfologica sul compito principale viene confrontato con una regola di selezione comune.
 
-Per tutti i modelli si calcolano gli score delle diciassette classi UPOS su ogni parola e si seleziona il tag con score massimo. Nella seconda fase ogni testa FEATS sceglie analogamente il proprio valore; le predizioni \texttt{<NONE>} non compaiono nel dizionario morfologico ricostruito. L'allineamento conserva una decisione per ogni parola gold; il padding viene escluso dalle metriche. Le annotazioni gold servono al calcolo dei punteggi e non entrano nell'input del modello.
+La Figura~\ref{fig:training-dynamics} riporta l'andamento delle loss e della metrica di selezione nei training sul testo originale; poiché UPOS e UPOS + FEATS ottimizzano obiettivi diversi, i valori delle rispettive loss non costituiscono una graduatoria delle prestazioni.
 
-Dopo il completamento dei training, la sezione di valutazione ricarica i modelli selezionati e applica il metodo \texttt{predict} del \texttt{Trainer} al test, una volta per ciascun run. Il test non viene usato per scegliere tra epoche dello stesso training. Metriche e predizioni vengono conservate nei file del run, così le sezioni successive possono ricalcolare confronto e analisi degli errori senza ripetere l'inferenza.
-
-La Figura~\ref{fig:training-dynamics} affianca l'andamento dell'ottimizzazione e la metrica utilizzata per la selezione nei training sul testo originale. Le loss di UPOS e UPOS + FEATS hanno obiettivi diversi; il loro confronto numerico non costituisce una graduatoria delle prestazioni. La macro-F1 UPOS sul development fornisce invece il criterio comune.
-
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/training_dynamics.pdf}
+\includegraphics[width=0.90\textwidth]{figures/training_dynamics.pdf}
 \caption{Andamento dei training sul testo originale per i tre modelli. In alto, loss di training e development per UPOS e UPOS + FEATS, con asse verticale logaritmico; in basso, macro-F1 UPOS totale sul development. Le linee indicano le medie sui tre seed e le aree una deviazione standard campionaria.}
 \label{fig:training-dynamics}
 \end{figure}
-\FloatBarrier
 
-\section{Ablation dell'informazione sulle maiuscole}
-\label{sec:ablation}
-L'ablation delle maiuscole riguarda soltanto la fase UPOS: ogni modello viene riaddestrato sul testo originale e su quello convertito in minuscolo. La trasformazione riguarda training, development e test, conservando etichette, ordine e split. Lo studio FEATS separato usa esclusivamente il testo originale.
+\section{Inferenza e analisi}
+\label{sec:final-evaluation}
 
-\begin{table}[!htbp]
-\centering
-\begin{tabularx}{\textwidth}{Xcc}
-\toprule
-Modello & Testo originale & Testo minuscolo\\
-\midrule
-BERT XXL italiano & 3 seed & 3 seed\\
-ELECTRA XXL italiano & 3 seed & 3 seed\\
-GePpeTto & 3 seed & 3 seed\\
-\bottomrule
-\end{tabularx}
-\caption{Ablation delle maiuscole nella sola fase UPOS: sei configurazioni e diciotto esecuzioni, appaiate per modello e seed. Lo studio FEATS usa soltanto il testo originale.}
-\label{tab:ablation}
-\end{table}
+\subsection{Inferenza sul test}
+Il modello selezionato viene valutato una sola volta sul test per ciascuna esecuzione; questo insieme rimane escluso dalla scelta degli iperparametri e dell'epoca migliore, mentre le sue annotazioni sono utilizzate come riferimento per le metriche.
 
-L'ipotesi è che le maiuscole forniscano indizi utili per distinguere alcune categorie, soprattutto nomi propri e nomi comuni. Il segno e l'entità dell'effetto devono essere misurati: una configurazione potrebbe compensare la perdita di indizi usando il contesto o generalizzare diversamente dopo il riaddestramento.
+Per ogni parola si sceglie la categoria UPOS con il punteggio massimo. Nella configurazione congiunta, ogni testa FEATS sceglie analogamente il proprio valore e le predizioni \texttt{<NONE>} vengono escluse dal dizionario morfologico ricostruito.
 
-La conversione può cambiare anche la suddivisione in subword e la frequenza di token poco rappresentati nel preaddestramento. L'esperimento misura pertanto l'effetto complessivo della rimozione delle maiuscole nel sistema, includendo il tokenizer. Non isola una rappresentazione astratta della capitalizzazione a parità di tokenizzazione.
+\subsection{Analisi degli errori e del costo}
+Si esaminano le confusioni UPOS, accompagnandole con supporti ed esempi contestuali, in particolare per le coppie \texttt{NOUN}/\texttt{PROPN}, \texttt{AUX}/\texttt{VERB} e \texttt{ADJ}/\texttt{VERB}; per FEATS si considerano invece gli errori per attributo e per coppia attributo-valore, distinguendo le caratteristiche frequenti da quelle rare.
 
-Si confrontano modelli riaddestrati nelle due condizioni. Convertire soltanto il test di un modello addestrato sul testo originale risponderebbe invece a una domanda di robustezza rispetto a un cambiamento dell'input. Le due impostazioni non devono essere confuse nella descrizione dei risultati.
-
-\section{Analisi degli errori e del costo}
-Si aggregano le confusioni UPOS con supporti ed esempi contestuali, distinguendo errori condivisi e predizioni diverse tra sistemi. Si esaminano \texttt{NOUN}/\texttt{PROPN}, \texttt{AUX}/\texttt{VERB} e \texttt{ADJ}/\texttt{VERB}; gold e criteri di selezione degli esempi restano espliciti.
-
-Si conservano gold e predizioni FEATS per parola; le metriche sono in \path{per_feature_metrics.csv} e \path{per_attribute_metrics.csv}. Il confronto UPOS tra fasi riguarda soltanto il testo originale.
-
-Si registrano i tempi di training e inferenza e il numero di parametri aggiornati, specificando hardware, batch, precisione e inclusione di valutazioni e salvataggi.
+Il tempo di training comprende gli aggiornamenti dei pesi, le valutazioni sul development e i salvataggi periodici, mentre esclude preparazione dei dati, caricamento iniziale e salvataggio finale del modello selezionato. Il tempo di inferenza è misurato sui dati già tokenizzati, escludendo il caricamento del modello.
 
 \chapter{Risultati}
 \label{chap:results}
@@ -742,7 +748,7 @@ La Figura~\ref{fig:feats-attribute-f1} riassume l'F1 delle coppie presenti per a
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/feats_attribute_f1.pdf}
+\includegraphics[width=0.92\textwidth]{figures/feats_attribute_f1.pdf}
 \caption{Macro-F1 delle coppie FEATS presenti, raggruppate per attributo: per ciascun seed si mediano gli F1 delle coppie con supporto gold positivo dell'attributo, quindi si riassumono i tre seed con media e deviazione standard campionaria. Il supporto conta le annotazioni dell'attributo nel test. \texttt{Polarity}, senza supporto, è indicato come non disponibile; \texttt{Typo}, presente nel gold ma privo di una testa addestrata, rimane distinto dagli attributi predetti.}
 \label{fig:feats-attribute-f1}
 \end{figure}
