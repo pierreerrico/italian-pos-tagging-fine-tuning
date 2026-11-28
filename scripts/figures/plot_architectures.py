@@ -188,7 +188,7 @@ def task_schema(output):
         box(ax, x, 5.18, width, 0.62, text_input, color=GREY, fill=PALE, size=10.7)
         box(ax, x, 3.67, width, 1.02,
             "BERT / ELECTRA / GePpeTto\npesi tutti addestrabili", size=10.7)
-        box(ax, x, 2.55, width, 0.66, "Mean pooling per parola",
+        box(ax, x, 2.55, width, 0.66, "Allineamento subword/token",
             color=ORANGE, fill=ORANGE_FILL, size=10.7)
         arrow(ax, (center, 5.18), (center, 4.69))
         arrow(ax, (center, 3.67), (center, 3.21))

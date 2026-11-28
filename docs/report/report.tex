@@ -364,8 +364,6 @@ Il secondo studio analizza, limitatamente al testo originale, l'effetto della pr
 \label{sec:method-experimental-design}
 L'esperimento confronta BERT, ELECTRA e GePpeTto nelle tre configurazioni della Tabella~\ref{tab:task-configurations} e della Figura~\ref{fig:model-architectures}: UPOS, UPOS (solo minuscole) e UPOS + FEATS. Per ciascun modello, UPOS sul testo originale è il riferimento comune alle due ablation, che studiano separatamente l'effetto della rimozione delle maiuscole e dell'aggiunta della supervisione morfologica.
 
-Le rappresentazioni delle subword di una parola vengono aggregate mediante mean pooling, cioè facendone la media, e passate a teste lineari: classificatori che producono i punteggi delle etichette attraverso combinazioni pesate delle componenti del vettore e un termine costante appreso.
-
 \begin{table}[!htbp]
 \centering\small
 \setlength{\tabcolsep}{4.5pt}
@@ -426,7 +424,7 @@ Test & 482 & 10\,417 & 15\\
 
 \subsection{Codifica delle FEATS}
 \label{sec:feats-representation}
-Nei file Parquet, la colonna \texttt{feats} contiene per ciascuna parola una stringa nel formato CoNLL-U, come \texttt{Gender=Fem|Number=Sing}, che indica genere femminile e numero singolare, oppure un valore nullo quando non sono annotate caratteristiche morfologiche.
+Nei file Parquet, la colonna \texttt{feats} contiene per ciascuna parola una stringa nel formato CoNLL-U, come \texttt{Gender=Fem|Number=Sing}, che indica genere femminile e numero singolare, oppure un valore nullo quando non sono annotate caratteristiche morfologiche. Nel test gli insiemi vuoti sono 4\,055 su 10\,417 parole.
 
 Dal training si ricavano 14 attributi e 40 coppie attributo-valore. Per ogni attributo si costruisce un insieme di etichette composto dai valori osservati e dalla classe \texttt{<NONE>}, che indica l'assenza dell'attributo, anche quando non applicabile alla parola. Se un attributo presenta più valori per la stessa parola, questi vengono trattati come un'unica etichetta composta~\cite{conllu}.
 
@@ -466,9 +464,8 @@ L'accuracy esatta FEATS richiede che gli insiemi di coppie attributo-valore pred
 \operatorname{Acc}_{\mathrm{FEATS}}=\frac{1}{N}\sum_{i=1}^{N}\mathbf{1}[G_i=P_i].
 \end{equation}
 \end{samepage}
-La misura comprende gli insiemi vuoti: nel test sono 4\,055 su 10\,417 parole.
 
-L'accuracy per attributo considera ogni decisione parola-attributo e include \texttt{<NONE>}; gli attributi valutati sono l'unione di quelli del training, del gold e delle predizioni. La frequenza delle assenze può mantenere alta questa seconda accuracy, che viene quindi letta insieme alla corrispondenza dell'intero insieme.
+L'accuracy per attributo considera ogni decisione parola-attributo e include \texttt{<NONE>} (i.e. gli insiemi vuoti); gli attributi valutati sono l'unione di quelli del training, del gold e delle predizioni. La frequenza delle assenze può mantenere alta questa seconda accuracy, che viene quindi letta insieme alla corrispondenza dell'intero insieme.
 
 La macro-F1 tratta ogni coppia attributo-valore, come \texttt{Gender=Fem}, come una classe e ne conta presenza gold, presenza predetta e intersezione sulle singole parole. Si esclude \texttt{<NONE>} dalla media. L'inventario totale comprende le coppie del training e le ulteriori coppie gold o predette; la versione sulle classi presenti considera solo le coppie con supporto gold positivo.
 
